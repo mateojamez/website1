@@ -1,96 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
-<link rel="stylesheet" href="style.css">
+<html lang="en" data-theme="tech">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Matthew Rajewski is a developer from Mesa, Arizona. Case studies of the projects he has built, from a team expense platform to a self-hosted home lab.">
+  <title>Matthew Rajewski · Developer</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/themes/tech.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/#projects">Projects</a>
+    <a href="/#about">About</a>
+  </nav>
 
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="decription" content="Hello! My name is Matthew and this is a website showcasing my personal projects I have worked on.">
-        <title>My first web page</title>
-    </head>
-<!-- navigation-->
-    <body>
-        <div class="navbarback center_h">
-            <nav class="navtext">
-                <a href="https://mateojamez.com">Home</a> -
-                <a href="https://projects.mateojamez.com">Projects</a> -
-                <a href="https://about.mateojamez.com">About</a>
-            </nav>
+  <main>
+    <section id="hero" class="box hero">
+      <div>
+        <h1>Matthew Rajewski</h1>
+        <p>Software developer</p>
+        <h2>Featured project</h2>
+        <div class="feature">
+          <h3>ReceiptShield</h3>
+          <p>A team-built expense management platform with OCR receipt processing and fraud detection that combines a machine learning model with Gemini AI analysis. I built the fraud model and parts of the platform.</p>
+          <ul class="tags">
+            <li class="tag">Next.js</li>
+            <li class="tag">Firebase</li>
+            <li class="tag">scikit-learn</li>
+            <li class="tag">Gemini</li>
+          </ul>
+          <a class="btn" href="/projects/receiptshield/">Read the case study →</a>
         </div>
-    </body>
-<!-- first container-->
-    <body>
-         <div class="container1 center_h">
-            <div class="split left">
-                <div class="headertext">
-                    Check out my&nbsp;latest project!
-                </div>
-                <div class="grid-container1">
-                    <div class="item1">
-                        Project 1
-                    </div>
-                </div>
-            </div>
-            <div class="split right">
-                <img class="resizedimage center" src="mateo.jpg" alt="Picture of Matthew">
-            </div>
-        </div> 
-    </body>
-<!-- second container-->
-    <body>
-        <div class="container2 center_h">
-           <div class="trifold_left">
-                <img class="resizedimage center" src="teal.jpg">
-           </div>
-           <div class="trifold_middle">
-                <br>
-                <br>
-                <div class="headertext">
-                    About Me
-                </div>
-                <div class="textboxfourhigh">
-                    <br>
-                    <p class="bigtext"> Hello! My name is Matthew! I am a developer from Mesa,&nbsp;Arizona who is determined to get the job done. I love bringing challenging ideas to life.</p>
-                </div>
-            </div>
-            <div class="trifold_right">
-                    <img class="resizedimage center" src="teal.jpg">
-            </div>
-       </div> 
-   </body>
-<!-- third container-->
-   <body>
-        <div class="container3 center_h"> 
-            <div class="center"> 
-                <div class="header2text center_h"> 
-                    Featured&nbsp;Projects
-                </div>
-            </div>
-        </div> 
-    </body>
-<!-- fourth container-->
-    <body>
-        <div class="container4 center_h">
-            <div class="grid-container2">
-                <div class="item1">
-                    Project 1
-                </div>
-                <div class="item2">
-                    Project 2
-                </div>
-                <div class="item3">
-                    Project 3
-                </div>  
-                <div class="item4">
-                    Project 4
-                </div>
-                <div class="item5">
-                    Project 5
-                </div>
-                <div class="item6">
-                    Project 6
-                </div>
-              </div>
-        </div>
-    </body>
+      </div>
+      <img class="photo" src="/mateo.jpg" alt="Matthew Rajewski">
+    </section>
+
+    <section id="about" class="box about">
+      <div class="side" aria-hidden="true"></div>
+      <div>
+        <h2>About me</h2>
+        <p>Hello! My name is Matthew. I am a developer from Mesa, Arizona who is determined to get the job done. I love bringing challenging ideas to life.</p>
+        <p>I have a B.S. in Computer Science from Arizona State University and expect to finish my M.S. in December 2026. My focus is full-stack development, from payments and web services to machine learning and automation.</p>
+        <p class="contact">
+          <a href="mailto:matthewjrajewski@gmail.com">matthewjrajewski@gmail.com</a>
+          · <a href="https://github.com/mateojamez/">github.com/mateojamez</a>
+        </p>
+      </div>
+      <div class="side" aria-hidden="true"></div>
+    </section>
+
+    <div class="box label">
+      <h2 id="projects-heading">Featured projects</h2>
+    </div>
+
+    <section id="projects" class="box" aria-labelledby="projects-heading">
+      <div class="grid">
+        <a class="card" href="/projects/homelab/">
+          <h3>Home lab</h3>
+          <p>A Raspberry Pi Zero 2 W running a self-hosted VPN, password manager, DNS ad-blocking, and a custom dashboard, with encrypted daily backups that I test by restoring them.</p>
+        </a>
+        <a class="card" href="/projects/wedding-rsvp/">
+          <h3>Wedding RSVP Platform</h3>
+          <p>A production RSVP site that looks up guests, manages invitations by household, and tracks responses.</p>
+        </a>
+        <a class="card" href="/projects/connexpay/">
+          <h3>ConnexPay</h3>
+          <span class="marker">Internship</span>
+          <p>Production-level code for a .NET 9 payments backend and React web portal, delivered in two-week sprints.</p>
+        </a>
+        <a class="card" href="/projects/musicmatcher/">
+          <h3>MusicMatcher</h3>
+          <p>ASP.NET REST and SOAP services that connect YouTube to Spotify (OAuth), with role-based access.</p>
+        </a>
+        <a class="card" href="/projects/mts-automation/">
+          <h3>MTS Painting automation</h3>
+          <p>Business automation and reporting with Power Automate desktop flows, SharePoint, and Microsoft 365.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+</body>
 </html>

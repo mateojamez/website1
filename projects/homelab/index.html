@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tech">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A Raspberry Pi Zero 2 W running a self-hosted VPN, password manager, DNS ad-blocking, and a custom dashboard, with encrypted daily backups that I test by restoring them.">
+  <title>Home lab · Matthew Rajewski</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/themes/tech.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/#projects">Projects</a>
+    <a href="/#about">About</a>
+  </nav>
+
+  <main class="case">
+    <section id="header" class="box">
+      <h1>Home lab</h1>
+      <p class="summary">A Raspberry Pi Zero 2 W running a self-hosted VPN, password manager, DNS ad-blocking, and a custom dashboard, with encrypted daily backups that I test by restoring them.</p>
+      <p class="role">Personal project: designer and administrator</p>
+      <p class="dates">Since July 2026</p>
+      <ul class="tags">
+        <li class="tag">Raspberry Pi</li>
+        <li class="tag">Docker</li>
+        <li class="tag">Linux</li>
+        <li class="tag">Python</li>
+      </ul>
+    </section>
+
+    <section id="problem" class="box">
+      <h2>The problem</h2>
+      <p>I wanted my own infrastructure for everyday services (a password manager, calendar sync, network-wide ad blocking, and a shared printer) on hardware cheap and small enough to leave running all the time. The target is a Raspberry Pi Zero 2 W with 512 MB of RAM, so every service has to justify its memory, and anything that holds real data has to be backed up in a way I have actually tested.</p>
+    </section>
+
+    <section id="built" class="box">
+      <h2>What I built</h2>
+      <p>The Pi runs a self-hosted mesh VPN coordinator, a password manager (in a Docker container), DNS ad-blocking, a CalDAV calendar server, and a print server. A reverse proxy with internally issued TLS certificates fronts the web services. The calendar side also merges events from a read-only iCloud import and de-duplicates them.</p>
+      <p>I also built a custom dashboard with pages for system stats and a to-do list, plus a daily agenda on the home page. The to-do list and the agenda are each backed by a small Python API running as its own service. The stats page discovers new services on its own, so adding one needs no dashboard changes.</p>
+      <p>Backups run daily. The snapshot script takes a transactionally consistent copy of each SQLite database, runs an integrity check, and aborts if it fails. It encrypts the archive with a public key, so the Pi can create backups but cannot decrypt them, and it refuses to write an unencrypted one. I tested the restore by loading the databases back and checking their contents against the live data.</p>
+      <div class="diagram">
+        <svg role="img" aria-label="Home lab architecture: a reverse proxy in front of the dashboard, password manager, CalDAV server, and VPN coordinator; the dashboard is backed by small Python APIs; DNS ad-blocking, a print server, and encrypted daily backups run alongside" viewBox="0 0 320 448" width="100%">
+          <rect class="node-alt" x="20" y="10" width="280" height="44" rx="8"/>
+          <text class="label" x="160" y="37" text-anchor="middle">Reverse proxy + TLS</text>
+          <path class="edge" d="M 30 54 L 30 298"/>
+          <rect class="node" x="50" y="74" width="250" height="40" rx="8"/>
+          <text class="label" x="175" y="99" text-anchor="middle">Dashboard</text>
+          <path class="edge" d="M 30 94 L 46 94"/>
+          <polygon class="node-alt" points="48,94 40,90 40,98"/>
+          <rect class="node" x="70" y="130" width="230" height="40" rx="8"/>
+          <text class="label" x="185" y="155" text-anchor="middle">Python APIs</text>
+          <path class="edge" d="M 60 114 L 60 148 L 66 148"/>
+          <polygon class="node-alt" points="68,150 60,146 60,154"/>
+          <rect class="node" x="50" y="186" width="250" height="40" rx="8"/>
+          <text class="label" x="175" y="211" text-anchor="middle">Password manager</text>
+          <path class="edge" d="M 30 206 L 46 206"/>
+          <polygon class="node-alt" points="48,206 40,202 40,210"/>
+          <rect class="node" x="50" y="232" width="250" height="40" rx="8"/>
+          <text class="label" x="175" y="257" text-anchor="middle">CalDAV sync</text>
+          <path class="edge" d="M 30 252 L 46 252"/>
+          <polygon class="node-alt" points="48,252 40,248 40,256"/>
+          <rect class="node" x="50" y="278" width="250" height="40" rx="8"/>
+          <text class="label" x="175" y="303" text-anchor="middle">VPN coordinator</text>
+          <path class="edge" d="M 30 298 L 46 298"/>
+          <polygon class="node-alt" points="48,298 40,294 40,302"/>
+          <rect class="node" x="20" y="342" width="135" height="40" rx="8"/>
+          <text class="label" x="87" y="367" text-anchor="middle">DNS ad-blocking</text>
+          <rect class="node" x="165" y="342" width="135" height="40" rx="8"/>
+          <text class="label" x="232" y="367" text-anchor="middle">Print server</text>
+          <rect class="node-alt" x="20" y="398" width="280" height="40" rx="8"/>
+          <text class="label" x="160" y="423" text-anchor="middle">Encrypted backup</text>
+        </svg>
+      </div>
+    </section>
+
+    <section id="hard-part" class="box">
+      <h2>The hard part</h2>
+      <p>On August 4, 2026 the Pi became unreachable for hours and looked dead: a solid activity LED, then a blinking one, and no sign of it on the network. It had been booting normally the whole time. Its saved network connection profiles had been deleted, so it never joined the network and had no way to announce itself.</p>
+      <p>Disk errors found along the way turned out to be a red herring, caused by power-cycling during troubleshooting rather than a failing card. With no shell access, I imaged the card, mounted the image read-only in WSL, and read the logs. A boot log showing the wireless interface down confirmed the cause.</p>
+      <p>To recover without admin rights, I wrote a first-boot script to the card's boot partition, which Windows mounts as a normal drive. The script ran as root at the next boot, recreated the connection, removed itself, and rebooted. Its log was readable from Windows afterward.</p>
+    </section>
+
+    <section id="results" class="box">
+      <h2>Results</h2>
+      <ul>
+        <li>The Pi recovered fully from the outage with its data intact, and I saved an encrypted image of the card afterward.</li>
+        <li>Daily encrypted backups run, and I tested restores: the databases passed integrity checks and matched the live contents.</li>
+        <li>Because the Pi has no battery-backed clock, a reboot left it with the wrong time, and the proxy issued certificates that clients rejected as expired. I fixed it by starting the proxy only after time sync completes.</li>
+        <li>A startup-ordering fault could leave the password manager container running with no network after a reboot. A small service now checks for it at boot and recreates the container only when needed. I tested both the no-op path and the recovery path.</li>
+        <li>I set up printing with a PostScript driver after measuring memory during a real print job, which kept available RAM above 180 MB.</li>
+      </ul>
+    </section>
+
+    <section id="links" class="box">
+      <a class="btn" href="/#projects">Back to projects</a>
+    </section>
+  </main>
+</body>
+</html>

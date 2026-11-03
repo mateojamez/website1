@@ -1,0 +1,462 @@
+"""Static checks for the portfolio site. Stdlib only.
+
+Usage: python tests/check_site.py [--selftest]
+Prints "PASS name" or "FAIL name: detail" per check; exits 0 only if all pass.
+"""
+import re
+import subprocess
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXCLUDED = {"computeit", "geogebra"}
+SLUGS = ["receiptshield", "homelab", "wedding-rsvp", "connexpay", "musicmatcher", "mts-automation"]
+NAV_LINKS = ["/", "/#projects", "/#about"]
+EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojamez/", "linkedin.com")
+TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
+          "radius-lg", "radius-md", "radius-pill", "border-thick", "border",
+          "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit"]
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
+# ---------- tiny DOM ----------
+class Node:
+    def __init__(self, tag, attrs, parent=None):
+        self.tag, self.attrs, self.parent = tag, dict(attrs), parent
+        self.children, self.text = [], ""
+
+    def classes(self):
+        return (self.attrs.get("class") or "").split()
+
+    def walk(self):
+        yield self
+        for c in self.children:
+            yield from c.walk()
+
+    def find_all(self, tag=None, cls=None):
+        return [n for n in self.walk() if n is not self
+                and (tag is None or n.tag == tag) and (cls is None or cls in n.classes())]
+
+    def full_text(self):
+        return (self.text + "".join(c.full_text() for c in self.children)).strip()
+
+
+class _Builder(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = Node("#root", [])
+        self.cur = self.root
+
+    def handle_starttag(self, tag, attrs):
+        n = Node(tag, attrs, self.cur)
+        self.cur.children.append(n)
+        if tag not in VOID:
+            self.cur = n
+
+    def handle_startendtag(self, tag, attrs):
+        self.cur.children.append(Node(tag, attrs, self.cur))
+
+    def handle_endtag(self, tag):
+        n = self.cur
+        while n is not self.root and n.tag != tag:
+            n = n.parent
+        if n is not self.root:
+            self.cur = n.parent
+
+    def handle_data(self, data):
+        self.cur.text += data
+
+
+def parse(html):
+    b = _Builder()
+    b.feed(html)
+    return b.root
+
+
+# ---------- files ----------
+def pages():
+    found = sorted(ROOT.glob("index.html")) + sorted(ROOT.glob("projects/*/index.html"))
+    return [p for p in found if not (set(p.relative_to(ROOT).parts) & EXCLUDED)]
+
+
+def rel(p):
+    return p.relative_to(ROOT).as_posix()
+
+
+def read(p):
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def case_pages():
+    return [p for p in pages() if p.parent.parent.name == "projects"]
+
+
+# ---------- checks ----------
+def check_theme_attr():
+    errs = []
+    ps = pages()
+    if not ps:
+        return ["no pages found"]
+    for p in ps:
+        dom = parse(read(p))
+        html = (dom.find_all("html") or [None])[0]
+        if html is None:
+            errs.append(f"{rel(p)}: no <html>")
+            continue
+        if html.attrs.get("data-theme") != "tech":
+            errs.append(f'{rel(p)}: <html> missing data-theme="tech"')
+        if html.attrs.get("lang") != "en":
+            errs.append(f'{rel(p)}: <html> missing lang="en"')
+        hrefs = [n.attrs.get("href") for n in dom.find_all("link")]
+        for want in ("/style.css", "/themes/tech.css"):
+            if want not in hrefs:
+                errs.append(f"{rel(p)}: missing <link> to {want}")
+    return errs
+
+
+def check_nav():
+    errs = []
+    ps = pages()
+    if not ps:
+        return ["no pages found"]
+    for p in ps:
+        navs = parse(read(p)).find_all("nav")
+        if not navs:
+            errs.append(f"{rel(p)}: no <nav>")
+            continue
+        links = [a.attrs.get("href") for a in navs[0].find_all("a")]
+        if links != NAV_LINKS:
+            errs.append(f"{rel(p)}: nav links {links} != {NAV_LINKS}")
+    return errs
+
+
+def _resolve(path):
+    path = path.split("?")[0]
+    t = ROOT / path.lstrip("/")
+    if path.endswith("/"):
+        t = t / "index.html"
+    return t if t.is_file() else None
+
+
+def check_links():
+    errs = []
+    ps = pages()
+    if not ps:
+        return ["no pages found"]
+    ids_cache = {}
+
+    def ids_of(f):
+        if f not in ids_cache:
+            ids_cache[f] = {n.attrs["id"] for n in parse(read(f)).walk() if "id" in n.attrs}
+        return ids_cache[f]
+
+    for p in ps:
+        dom = parse(read(p))
+        for n in dom.walk():
+            for attr in ("href", "src"):
+                v = n.attrs.get(attr)
+                if v is None:
+                    continue
+                where = f"{rel(p)}: {attr}={v!r}"
+                if v.startswith("https://"):
+                    rest = v[8:]
+                    if not any(rest.startswith(h) or rest.startswith("www." + h) for h in EXTERNAL_OK):
+                        errs.append(f"{where} external host not allowed")
+                elif v.startswith("mailto:"):
+                    continue
+                elif v.startswith("#"):
+                    if v != "#" and v[1:] not in ids_of(p):
+                        errs.append(f"{where} no matching id on this page")
+                elif v.startswith("/"):
+                    path, _, frag = v.partition("#")
+                    if path == "":
+                        path = "/"
+                    f = _resolve(path)
+                    if f is None:
+                        errs.append(f"{where} target file not found")
+                    elif frag and f.suffix == ".html" and frag not in ids_of(f):
+                        errs.append(f"{where} id #{frag} not on target")
+                else:
+                    errs.append(f"{where} must start with /, #, https:// or mailto:")
+    return errs
+
+
+def check_images():
+    errs = []
+    ps = pages()
+    if not ps:
+        return ["no pages found"]
+    for p in ps:
+        for img in parse(read(p)).find_all("img"):
+            alt = img.attrs.get("alt")
+            src = img.attrs.get("src")
+            if alt is None:
+                errs.append(f"{rel(p)}: <img {src}> has no alt")
+            elif alt.strip() == "" and img.attrs.get("aria-hidden") != "true":
+                errs.append(f'{rel(p)}: <img {src}> empty alt needs aria-hidden="true"')
+    return errs
+
+
+def _strip_comments(css):
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+
+def _token_block(css):
+    m = re.search(r'\[data-theme="tech"\]\s*\{(.*?)\n\}', css, flags=re.S) or \
+        re.search(r'\[data-theme="tech"\]\s*\{(.*?)\}', css, flags=re.S)
+    return m.group(1) if m else None
+
+
+def check_css():
+    errs = []
+    sp, tp = ROOT / "style.css", ROOT / "themes" / "tech.css"
+    if not sp.is_file():
+        errs.append("style.css missing")
+    else:
+        css = _strip_comments(read(sp))
+        # Only declaration values: class names and selectors never false-positive.
+        values = " ".join(re.findall(r":([^;{}]*)", css))
+        values = re.sub(r"var\([^)]*\)", "", values)
+        for pat, name in ((r"#[0-9a-fA-F]{3,8}\b", "hex"), (r"rgba?\(", "rgb()"), (r"hsla?\(", "hsl()"),
+                          (r"\b(white|black|red|blue|gray|grey)\b", "named color")):
+            m = re.search(pat, values)
+            if m:
+                errs.append(f"style.css has {name} literal: {m.group(0)!r}")
+        if re.search(r"(?<![-\w])color\s*:\s*var\(--main\)", css):
+            errs.append("style.css uses color: var(--main); use --main-text for blue text")
+        if "scroll-margin-top" not in css:
+            errs.append("style.css lacks scroll-margin-top")
+        if ":focus-visible" not in css:
+            errs.append("style.css lacks :focus-visible")
+    if not tp.is_file():
+        errs.append("themes/tech.css missing")
+    else:
+        block = _token_block(_strip_comments(read(tp)))
+        if block is None:
+            errs.append('themes/tech.css has no [data-theme="tech"] block')
+        else:
+            defined = set(re.findall(r"--([a-z0-9-]+)\s*:", block))
+            for t in TOKENS:
+                if t not in defined:
+                    errs.append(f"themes/tech.css missing token --{t}")
+    return errs
+
+
+def _lum(hexcolor):
+    h = hexcolor.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    ch = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+def _ratio(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def check_contrast():
+    tp = ROOT / "themes" / "tech.css"
+    if not tp.is_file():
+        return ["themes/tech.css missing"]
+    block = _token_block(_strip_comments(read(tp)))
+    if block is None:
+        return ['themes/tech.css has no [data-theme="tech"] block']
+    colors = dict(re.findall(r"--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b", block))
+    errs = []
+    for fg, bg in (("ink", "bg"), ("ink", "surface"), ("ink", "soft"), ("ink", "soft2"),
+                   ("deep", "accent"), ("main-text", "surface"), ("main-text", "bg")):
+        if fg not in colors or bg not in colors:
+            errs.append(f"missing hex token for {fg}/{bg}")
+            continue
+        r = _ratio(colors[fg], colors[bg])
+        if r < 4.5:
+            errs.append(f"{fg}/{bg} contrast {r:.2f} < 4.5")
+    return errs
+
+
+BANNED_PATTERNS = [
+    (r"\b\d{1,3}(\.\d{1,3}){3}\b", "IPv4 address"),
+    (r"(?i)([0-9a-f]{2}[:-]){5}[0-9a-f]{2}", "MAC address"),
+    (r"\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}", "phone number"),
+    (r"(?i)localhost", "localhost"),
+    (r"(?i)\.(lan|local|internal|ts\.net)\b", "internal domain suffix"),
+    (r"(?i)[a-z0-9-]+\.mateojamez\.com", "mateojamez.com subdomain"),
+]
+
+
+def _banned_literals():
+    f = ROOT / "tests" / "banned.local.txt"
+    if not f.is_file():
+        return None, ["tests/banned.local.txt is missing"]
+    lits = [l.strip() for l in read(f).splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    if len(lits) < 5:
+        return None, [f"tests/banned.local.txt has only {len(lits)} entries (need 5+)"]
+    return lits, []
+
+
+def scan_banned(text, label, literals):
+    """Scan raw text (comments, attributes, SVG labels included)."""
+    errs = []
+    low = text.lower()
+    for lit in literals:
+        if lit.lower() in low:
+            errs.append(f"{label}: contains a banned literal (local list)")
+    for pat, name in BANNED_PATTERNS:
+        if re.search(pat, text):
+            errs.append(f"{label}: matches {name}")
+    return errs
+
+
+def check_banned():
+    literals, errs = _banned_literals()
+    if errs:
+        return errs
+    files = pages() + [ROOT / "style.css", ROOT / "themes" / "tech.css"]
+    files += [p for p in ROOT.rglob("*.svg")
+              if not (set(p.relative_to(ROOT).parts) & (EXCLUDED | {".git", ".superpowers"}))]
+    for f in files:
+        if f.is_file():
+            errs += scan_banned(read(f), rel(f), literals)
+    errs += _scan_docs(literals)
+    return errs
+
+
+TEXT_SUFFIXES = {".md", ".txt", ".html", ".css", ".svg", ".py", ".json", ".yaml", ".yml"}
+
+
+def _scan_docs(literals):
+    """Scan every git-tracked text file under docs/ with the local literal list."""
+    try:
+        out = subprocess.run(["git", "ls-files", "docs"], cwd=ROOT, capture_output=True,
+                             text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        return [f"docs scan: git ls-files failed ({e})"]
+    errs = []
+    for name in out.splitlines():
+        f = ROOT / name
+        if f.suffix.lower() in TEXT_SUFFIXES and f.is_file():
+            low = read(f).lower()
+            for i, line in enumerate(low.splitlines(), 1):
+                if any(lit.lower() in line for lit in literals):
+                    errs.append(f"{name}:{i}: contains a banned literal (local list)")
+    return errs
+
+
+def _section_ids(dom):
+    return [(s.attrs.get("id"), s) for s in dom.find_all("section") if s.attrs.get("id")]
+
+
+def check_case_studies():
+    errs = []
+    order = ["header", "problem", "built", "hard-part", "results", "links"]
+    have = {p.parent.name for p in case_pages()}
+    for s in SLUGS:
+        if s not in have:
+            errs.append(f"missing case study page projects/{s}/index.html")
+    for p in case_pages():
+        dom = parse(read(p))
+        secs = _section_ids(dom)
+        ids = [i for i, _ in secs if i in order]
+        if ids != sorted(ids, key=order.index):
+            errs.append(f"{rel(p)}: sections out of order: {ids}")
+        for must in ("header", "links"):
+            if must not in ids:
+                errs.append(f"{rel(p)}: missing section #{must}")
+        by = dict(secs)
+        h = by.get("header")
+        if h is not None:
+            if not h.find_all("h1"):
+                errs.append(f"{rel(p)}: header lacks <h1>")
+            for c in ("role", "dates", "tags"):
+                if not h.find_all(cls=c):
+                    errs.append(f"{rel(p)}: header lacks .{c}")
+            tags = h.find_all(cls="tags")
+            if tags and not tags[0].find_all("li"):
+                errs.append(f"{rel(p)}: .tags is not a list")
+        b = by.get("built")
+        if b is not None:
+            svgs = b.find_all("svg")
+            if len(svgs) != 1:
+                errs.append(f"{rel(p)}: #built has {len(svgs)} <svg>, need exactly 1")
+            else:
+                s = svgs[0]
+                if s.attrs.get("role") != "img":
+                    errs.append(f'{rel(p)}: svg lacks role="img"')
+                if not (s.attrs.get("aria-label") or s.find_all("title")):
+                    errs.append(f"{rel(p)}: svg lacks aria-label or <title>")
+        l = by.get("links")
+        if l is not None and not any(a.attrs.get("href") == "/#projects" and a.full_text() == "Back to projects"
+                                     for a in l.find_all("a")):
+            errs.append(f'{rel(p)}: #links lacks <a href="/#projects">Back to projects</a>')
+        if dom.find_all("img"):
+            errs.append(f"{rel(p)}: case study pages must not contain <img>")
+    return errs
+
+
+def check_home():
+    f = ROOT / "index.html"
+    if not f.is_file():
+        return ["index.html missing"]
+    errs = []
+    raw = read(f)
+    dom = parse(raw)
+    byid = {n.attrs["id"]: n for n in dom.walk() if "id" in n.attrs}
+    for need in ("hero", "about", "projects"):
+        if need not in byid:
+            errs.append(f"missing #{need}")
+    if errs:
+        return errs
+    hero = byid["hero"]
+    if not hero.find_all("h2"):
+        errs.append("#hero lacks <h2>")
+    if not any(a.attrs.get("href") == "/projects/receiptshield/" for a in hero.find_all("a")):
+        errs.append("#hero lacks feature card linking /projects/receiptshield/")
+    if not any("mateo.jpg" in (i.attrs.get("src") or "") for i in hero.find_all("img")):
+        errs.append("#hero lacks mateo.jpg")
+    pos = {k: raw.find(f'id="{k}"') for k in ("hero", "about", "projects")}
+    label = raw.lower().find("featured projects")
+    if label < 0:
+        errs.append("missing Featured Projects label")
+    elif not (pos["hero"] < pos["about"] < label < pos["projects"]):
+        errs.append("order must be #hero, #about, Featured Projects label, #projects")
+    got = [a.attrs.get("href") for a in byid["projects"].find_all("a", cls="card")]
+    want = [f"/projects/{s}/" for s in SLUGS[1:]]
+    if got != want:
+        errs.append(f"#projects cards {got} != {want}")
+    return errs
+
+
+CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
+          check_contrast, check_banned, check_case_studies, check_home]
+
+
+def selftest():
+    errs = scan_banned("<!-- 10.0.0.1 -->", "fixture", ["x1", "x2", "x3", "x4", "x5"])
+    if errs:
+        print("PASS selftest: banned scan catches an IPv4 address inside an HTML comment")
+        return 0
+    print("FAIL selftest: banned scan missed an IPv4 address inside an HTML comment")
+    return 1
+
+
+def main():
+    if "--selftest" in sys.argv:
+        return selftest()
+    bad = 0
+    for fn in CHECKS:
+        name = fn.__name__.removeprefix("check_")
+        errs = fn()
+        if errs:
+            bad += 1
+            shown = "; ".join(errs[:5]) + (f" (+{len(errs) - 5} more)" if len(errs) > 5 else "")
+            print(f"FAIL {name}: {shown}")
+        else:
+            print(f"PASS {name}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,7 @@
+﻿
+.superpowers/
+docs/superpowers/*.local.md
+
+tests/*.local.txt
+tests/screenshots/
+__pycache__/

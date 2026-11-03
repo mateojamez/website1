@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tech">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A team-built expense management platform with OCR receipt processing and fraud detection that combines a machine learning model with Gemini AI analysis. This was a team capstone project; I built the fraud model and parts of the platform.">
+  <title>ReceiptShield · Matthew Rajewski</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/themes/tech.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/#projects">Projects</a>
+    <a href="/#about">About</a>
+  </nav>
+
+  <main class="case">
+    <section id="header" class="box">
+      <h1>ReceiptShield</h1>
+      <p class="summary">A team-built expense management platform with OCR receipt processing and fraud detection that combines a machine learning model with Gemini AI analysis. This was a team capstone project; I built the fraud model and parts of the platform.</p>
+      <p class="role">Software Developer, Endless Moments LLC (ASU capstone team project)</p>
+      <p class="dates">May 2025 – December 2025</p>
+      <ul class="tags">
+        <li class="tag">Next.js</li>
+        <li class="tag">Firebase</li>
+        <li class="tag">scikit-learn</li>
+        <li class="tag">Gemini</li>
+        <li class="tag">TypeScript</li>
+      </ul>
+    </section>
+
+    <section id="problem" class="box">
+      <h2>The problem</h2>
+      <p>ReceiptShield is an expense management platform built by a student team for a capstone sponsor. Companies needed a way to collect employee receipts, check them for fraud, and route them to managers for approval. My part was the fraud detection and the receipt workflow around it, plus frontend, backend, database, and API work on the shared platform.</p>
+    </section>
+
+    <section id="built" class="box">
+      <h2>What I built</h2>
+      <p>The platform is a multi-tenant Next.js and Firebase app with role-based access for employees, managers, company admins, and platform admins. I extended the receipt pipeline (upload, OCR verification, fraud scoring): an employee uploads a receipt, OCR extracts the data (Tesseract.js and Gemini), the employee verifies it, and the receipt gets a fraud score. Flagged receipts go to a manager review queue with approve or reject actions, which is part of the platform the team built.</p>
+      <p>Fraud scoring is a dual system. A scikit-learn model that I trained scores each receipt, and a Gemini analysis runs alongside it. Both are served through Next.js API routes. I also reworked the GitHub Actions deploy pipeline for clean builds and Firebase App Hosting.</p>
+      <div class="diagram">
+        <svg role="img" aria-label="Receipt pipeline: upload, OCR extraction, employee verification, fraud scoring with a model score and AI analysis, then manager review of flagged receipts" viewBox="0 0 320 374" width="100%">
+          <rect class="node" x="20" y="10" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="40" text-anchor="middle">Upload receipt</text>
+          <path class="edge" d="M 160 60 L 160 84"/>
+          <polygon class="node-alt" points="160,86 156,78 164,78"/>
+          <rect class="node" x="20" y="86" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="116" text-anchor="middle">OCR extraction</text>
+          <path class="edge" d="M 160 136 L 160 160"/>
+          <polygon class="node-alt" points="160,162 156,154 164,154"/>
+          <rect class="node" x="20" y="162" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="192" text-anchor="middle">Employee verifies</text>
+          <path class="edge" d="M 160 212 L 160 236"/>
+          <polygon class="node-alt" points="160,238 156,230 164,230"/>
+          <rect class="node-alt" x="20" y="238" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="259" text-anchor="middle">Fraud scoring</text>
+          <text class="label" x="160" y="277" text-anchor="middle">Model + AI analysis</text>
+          <path class="edge" d="M 160 288 L 160 312"/>
+          <polygon class="node-alt" points="160,314 156,306 164,306"/>
+          <rect class="node" x="20" y="314" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="335" text-anchor="middle">Manager review</text>
+          <text class="label" x="160" y="353" text-anchor="middle">Flagged receipts only</text>
+        </svg>
+      </div>
+    </section>
+
+    <section id="hard-part" class="box">
+      <h2>The hard part</h2>
+      <p>I assembled the training set from 1,048 real receipts and 123 fraudulent ones, writing a generator for realistic fake receipts with Faker and Pillow. I then compared Random Forest and Gradient Boosting classifiers and balanced the classes with SMOTE.</p>
+      <p>The model score is paired with a Gemini analysis. Later I cut the number of Gemini calls per receipt upload and made the analysis text shorter and clearer for the people reading it.</p>
+    </section>
+
+    <section id="results" class="box">
+      <h2>Results</h2>
+      <ul>
+        <li>The dual fraud detection system runs through Next.js API routes, from receipt upload to manager review.</li>
+        <li>The reworked deploy pipeline uses clean builds and targets App Hosting, which fixed stale deployments overwriting the receipt upload page.</li>
+        <li>I fixed receipt workflow bugs, including returning manager-rejected receipts to draft and blocking resubmission of finished receipts.</li>
+      </ul>
+    </section>
+
+    <section id="links" class="box">
+      <a class="btn" href="/#projects">Back to projects</a>
+    </section>
+  </main>
+</body>
+</html>

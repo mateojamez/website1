@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tech">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ASP.NET REST and SOAP services that connect YouTube to Spotify (OAuth), with role-based access.">
+  <title>MusicMatcher · Matthew Rajewski</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/themes/tech.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/#projects">Projects</a>
+    <a href="/#about">About</a>
+  </nav>
+
+  <main class="case">
+    <section id="header" class="box">
+      <h1>MusicMatcher</h1>
+      <p class="summary">ASP.NET REST and SOAP services that connect YouTube to Spotify (OAuth), with role-based access.</p>
+      <p class="role">Course project: CSE 445 Distributed Software Development</p>
+      <p class="dates">Summer 2025</p>
+      <ul class="tags">
+        <li class="tag">ASP.NET</li>
+        <li class="tag">REST</li>
+        <li class="tag">SOAP</li>
+        <li class="tag">OAuth</li>
+        <li class="tag">XML</li>
+      </ul>
+    </section>
+
+    <section id="problem" class="box">
+      <h2>The problem</h2>
+      <p>This was a project for CSE 445, Distributed Software Development. The goal was to build services that call each other across protocols and to restrict parts of a site by user role. My idea was music matching: paste a YouTube video link and get back the matching song on Spotify.</p>
+    </section>
+
+    <section id="built" class="box">
+      <h2>What I built</h2>
+      <p>The site is ASP.NET with REST services and a SOAP service. A REST endpoint takes a YouTube video URL, extracts the video ID, and reads the video title from the YouTube Data API. It then sends the title to a SOAP word-filter service, which strips noise words such as "Official", "Lyrics", and "HD". The cleaned title goes to a second REST endpoint that searches Spotify, authenticating with OAuth, and returns the top track's song, artist, and link as JSON. A third REST endpoint downloads a web page's HTML.</p>
+      <p>The site also has a Member page, where users register and log in, and two Staff pages restricted by role. User and staff data is stored in XML. A Try-It page lets a visitor run the matching service.</p>
+      <p>I kept two versions: one with the services split into separate projects, and a combined site that serves everything from one app.</p>
+      <div class="diagram">
+        <svg role="img" aria-label="MusicMatcher flow: a YouTube link goes to a REST match endpoint, which reads the title from the video API, cleans it with a SOAP word filter, searches the music API, and returns the song" viewBox="0 0 320 450" width="100%">
+          <rect class="node" x="20" y="10" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="40" text-anchor="middle">YouTube link</text>
+          <path class="edge" d="M 160 60 L 160 84"/>
+          <polygon class="node-alt" points="160,86 156,78 164,78"/>
+          <rect class="node-alt" x="20" y="86" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="116" text-anchor="middle">REST match</text>
+          <path class="edge" d="M 160 136 L 160 160"/>
+          <polygon class="node-alt" points="160,162 156,154 164,154"/>
+          <rect class="node" x="20" y="162" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="192" text-anchor="middle">Video title API</text>
+          <path class="edge" d="M 160 212 L 160 236"/>
+          <polygon class="node-alt" points="160,238 156,230 164,230"/>
+          <rect class="node" x="20" y="238" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="268" text-anchor="middle">SOAP word filter</text>
+          <path class="edge" d="M 160 288 L 160 312"/>
+          <polygon class="node-alt" points="160,314 156,306 164,306"/>
+          <rect class="node" x="20" y="314" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="335" text-anchor="middle">REST search</text>
+          <text class="label" x="160" y="353" text-anchor="middle">(OAuth)</text>
+          <path class="edge" d="M 160 364 L 160 388"/>
+          <polygon class="node-alt" points="160,390 156,382 164,382"/>
+          <rect class="node" x="20" y="390" width="280" height="50" rx="8"/>
+          <text class="label" x="160" y="420" text-anchor="middle">Song + link</text>
+        </svg>
+      </div>
+    </section>
+
+    <section id="hard-part" class="box">
+      <h2>The hard part</h2>
+      <p>YouTube titles make poor search queries. They carry labels like "Official Video", "Lyrics", "Remastered", and "Live" that throw off a song search. I handled this with a SOAP service that splits a title on common delimiters and drops any word in a stop list, so the Spotify query is mostly the artist and song name.</p>
+      <p>Linking the pieces also meant making REST and SOAP talk to each other. The REST endpoint builds a SOAP envelope by hand, escapes the title, posts it to the filter service, and parses the response.</p>
+    </section>
+
+    <section id="results" class="box">
+      <h2>Results</h2>
+      <ul>
+        <li>One request takes a YouTube link to a Spotify track (song, artist, link) by chaining the YouTube Data API, a SOAP service, and the Spotify search API.</li>
+        <li>The site has a Member page and role-restricted Staff pages backed by XML data.</li>
+      </ul>
+    </section>
+
+    <section id="links" class="box">
+      <a class="btn" href="/#projects">Back to projects</a>
+    </section>
+  </main>
+</body>
+</html>

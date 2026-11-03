@@ -1,0 +1,31 @@
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap");
+
+[data-theme="tech"] {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #20262e;
+  --deep: #151a21;
+  --main: #2f6bff;
+  --main-text: #2563eb;
+  --accent: #ffb020;
+  --soft: #dfe8ff;
+  --soft2: #ffeccc;
+  --font: 'Lexend', system-ui, sans-serif;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--deep);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--deep);
+
+  /* 14px dot grid */
+  --pattern-dots: radial-gradient(circle, color-mix(in srgb, var(--main) 30%, transparent) 1.5px, transparent 2px) 0 0 / 14px 14px;
+  /* abstract circuit traces: grid lines plus node dots */
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}
