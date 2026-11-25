@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/reels/webhook", "destination": "/api/reels-webhook" }
+  ]
+}
