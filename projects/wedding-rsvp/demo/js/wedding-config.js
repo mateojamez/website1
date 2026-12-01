@@ -9,8 +9,8 @@
  * - `primary: true` - the event most guests attend.
  */
 
-const partnerA = { first: "Rowan", last: "Ellery" };
-const partnerB = { first: "Sage", last: "Whitlock" };
+const partnerA = { first: "Rowan", last: "Ellis" };
+const partnerB = { first: "Sage", last: "Whitaker" };
 
 const events = [
   {

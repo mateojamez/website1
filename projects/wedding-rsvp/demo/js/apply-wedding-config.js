@@ -92,7 +92,7 @@ function renderSchedule() {
   root.replaceChildren(...WEDDING.events.filter((e) => e.public).map(renderChapter));
 }
 
-/** The Utah open house, a separate day from the schedule. Hidden when it isn't set. */
+/** The open house, a separate day from the schedule. Hidden when it isn't set. */
 function renderOpenHouse() {
   const root = document.querySelector("[data-wc-open-house]");
   if (!root) return;
