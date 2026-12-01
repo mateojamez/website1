@@ -184,3 +184,13 @@ test("SEED meets the demo rules", () => {
   for (const r of SEED.responses) assert.ok(SEED.invitations.some((v) => v.id === r.invitation_id));
   for (const i of SEED.invitees) assert.ok(!/ellis|whitaker/i.test(i.name));
 });
+test("storage whose writes throw keeps the saved RSVP in memory", async () => {
+  const inner = memStorage();
+  const storage = { ...inner, setItem() { throw new Error("quota"); } };
+  const c = createClient("", "", { storage, seed: fixture() });
+  assert.equal((await c.rpc("submit_rsvp", { invitee: "a2", answers: { reception: 1 }, note: "hi" })).error, null);
+  assert.equal((await c.rpc("get_invitation", { invitee: "a2" })).data.events[0].coming, 1);
+  const row = (await c.rpc("rsvp_report")).data.find((r) => r.invitee_id === "a2");
+  assert.equal(row.coming, 1);
+  assert.equal(row.note, "hi");
+});

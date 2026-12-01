@@ -112,6 +112,7 @@ export function createClient(_url, _key, opts = {}) {
   let memory = null; // used only when storage throws
 
   function load() {
+    if (memory !== null) return memory; // a save failed or storage is unreadable: stay in memory
     try {
       const raw = storage.getItem(STORAGE_KEY);
       if (raw !== null) {
