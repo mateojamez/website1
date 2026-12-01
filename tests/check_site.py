@@ -491,6 +491,9 @@ def check_windows():
         for want in ("/projects/wedding-rsvp/demo/rsvp.html", "/projects/wedding-rsvp/demo/dashboard/"):
             if want not in hrefs:
                 errs.append(f"#demo lacks a tab link to {want}")
+        for a in demo.find_all("a"):
+            if a.attrs.get("role") == "tab" and "tabindex" in a.attrs:
+                errs.append("#demo tab links must not carry a static tabindex (no-JS keyboard access)")
         if not [n for n in demo.walk() if "data-window-open" in n.attrs]:
             errs.append("#demo lacks [data-window-open]")
         if not [n for n in demo.walk() if "data-window-reset" in n.attrs]:

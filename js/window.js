@@ -5,6 +5,7 @@ for (const win of document.querySelectorAll(".window")) {
   const root = win.parentElement || document;
   const open = root.querySelector("[data-window-open]");
   const reset = root.querySelector("[data-window-reset]");
+  const panel = frame && frame.closest('[role="tabpanel"]');
   if (!frame || !tabs.length) continue;
 
   function select(tab, focus) {
@@ -16,8 +17,16 @@ for (const win of document.querySelectorAll(".window")) {
     frame.title = "Wedding RSVP demo, " + tab.textContent.trim().toLowerCase();
     frame.src = tab.getAttribute("href");
     if (open) open.href = tab.getAttribute("href");
+    if (panel) panel.setAttribute("aria-labelledby", tab.id);
     if (focus) tab.focus();
   }
+
+  // Static markup is plain links; selection and roving tabindex start here.
+  tabs.forEach((t) => {
+    const on = t === tabs[0];
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
 
   tabs.forEach((tab, i) => {
     tab.addEventListener("click", (e) => {
@@ -26,6 +35,11 @@ for (const win of document.querySelectorAll(".window")) {
     });
     tab.addEventListener("keydown", (e) => {
       let next = null;
+      if (e.key === " ") {
+        e.preventDefault();
+        select(tab, false);
+        return;
+      }
       if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
       else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
       else if (e.key === "Home") next = tabs[0];

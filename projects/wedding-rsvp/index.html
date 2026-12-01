@@ -35,10 +35,12 @@
           <span class="window-buttons" aria-hidden="true"><span></span><span></span></span>
         </div>
         <div class="window-tabs" role="tablist" aria-label="Demo views">
-          <a role="tab" aria-selected="true" tabindex="0" target="wedding-demo" href="/projects/wedding-rsvp/demo/rsvp.html">Guest view</a>
-          <a role="tab" aria-selected="false" tabindex="-1" target="wedding-demo" href="/projects/wedding-rsvp/demo/dashboard/">Couple's view</a>
+          <a role="tab" id="demo-tab-guest" aria-controls="demo-panel" target="wedding-demo" href="/projects/wedding-rsvp/demo/rsvp.html">Guest view</a>
+          <a role="tab" id="demo-tab-couple" aria-controls="demo-panel" target="wedding-demo" href="/projects/wedding-rsvp/demo/dashboard/">Couple's view</a>
         </div>
+        <div id="demo-panel" role="tabpanel" aria-labelledby="demo-tab-guest">
         <iframe class="window-frame" name="wedding-demo" title="Wedding RSVP demo, guest view" src="/projects/wedding-rsvp/demo/rsvp.html"></iframe>
+        </div>
       </div>
       <p class="window-actions">
         <a class="btn" data-window-open href="/projects/wedding-rsvp/demo/rsvp.html" target="_blank" rel="noopener">Open full screen ↗</a>
