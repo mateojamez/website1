@@ -17,6 +17,9 @@ EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojam
 TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
           "radius-lg", "radius-md", "radius-pill", "border-thick", "border",
           "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit"]
+DEMO_SUFFIXES = {".html", ".js", ".css", ".svg"}
+DEMO_PAGES = ["projects/wedding-rsvp/demo/rsvp.html", "projects/wedding-rsvp/demo/dashboard/index.html"]
+DEMO_FORBIDDEN = ("esm.sh", "supabase.co")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -86,6 +89,14 @@ def rel(p):
 
 def read(p):
     return p.read_text(encoding="utf-8", errors="replace")
+
+
+def demo_files():
+    """Every .html, .js, .css, .svg under projects/*/demo/."""
+    found = []
+    for d in sorted(ROOT.glob("projects/*/demo")):
+        found += [p for p in sorted(d.rglob("*")) if p.is_file() and p.suffix.lower() in DEMO_SUFFIXES]
+    return found
 
 
 def case_pages():
@@ -314,7 +325,7 @@ def check_banned():
     literals, errs = _banned_literals()
     if errs:
         return errs
-    files = pages() + [ROOT / "style.css", ROOT / "themes" / "tech.css"]
+    files = pages() + [ROOT / "style.css", ROOT / "themes" / "tech.css"] + demo_files()
     files += [p for p in ROOT.rglob("*.svg")
               if not (set(p.relative_to(ROOT).parts) & (EXCLUDED | {".git", ".superpowers"}))]
     for f in files:
@@ -429,8 +440,34 @@ def check_home():
     return errs
 
 
+def check_demo():
+    errs = []
+    for want in DEMO_PAGES:
+        if not (ROOT / want).is_file():
+            errs.append(f"missing {want}")
+    literals, lerrs = _banned_literals()
+    errs += lerrs
+    for f in demo_files():
+        text = read(f)
+        low = text.lower()
+        for bad in DEMO_FORBIDDEN:
+            if bad in low:
+                errs.append(f"{rel(f)}: contains {bad}")
+        if f.suffix.lower() == ".html":
+            robots = [n for n in parse(text).find_all("meta")
+                      if (n.attrs.get("name") or "").lower() == "robots"
+                      and (n.attrs.get("content") or "").lower() == "noindex"]
+            if not robots:
+                errs.append(f'{rel(f)}: missing <meta name="robots" content="noindex">')
+            if "Demo with fictional guests" not in text:
+                errs.append(f'{rel(f)}: missing text "Demo with fictional guests"')
+        if literals:
+            errs += scan_banned(text, rel(f), literals)
+    return errs
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
-          check_contrast, check_banned, check_case_studies, check_home]
+          check_contrast, check_banned, check_case_studies, check_home, check_demo]
 
 
 def selftest():
