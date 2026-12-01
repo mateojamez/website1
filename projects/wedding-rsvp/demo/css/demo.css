@@ -1,0 +1,10 @@
+/* Demo-only styles. */
+.demo-note {
+  margin: 0 auto 1.25rem;
+  max-width: 40rem;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink);
+  opacity: 0.85;
+}
