@@ -225,3 +225,76 @@ ul.tags { margin: 0 0 1em; padding: 0; list-style: none; }
 .node-alt { fill: var(--soft2); stroke: var(--deep); stroke-width: 2; }
 .edge { fill: none; stroke: var(--deep); stroke-width: 2; }
 svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
+
+/* Project window */
+.window {
+  overflow: hidden;
+  background-color: var(--surface);
+  border: var(--border-thick) solid var(--main);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.window-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background-color: var(--main);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.window-buttons { display: flex; flex: none; gap: 6px; }
+
+.window-buttons span {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--surface);
+  border-radius: 3px;
+}
+
+.window-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  background-color: var(--soft);
+  border-bottom: var(--border) solid var(--deep);
+}
+
+.window-tabs a {
+  padding: 8px 20px;
+  color: var(--deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.window-tabs a:hover { text-decoration: underline; }
+
+.window-tabs a[aria-selected="true"] {
+  background-color: var(--surface);
+  font-weight: 800;
+}
+
+.window-frame {
+  display: block;
+  width: 100%;
+  height: 780px;
+  border: 0;
+  background-color: var(--surface);
+}
+
+.window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 719px) {
+  .window-frame { height: 640px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .window-tabs a { transition: background-color 0.15s; }
+}

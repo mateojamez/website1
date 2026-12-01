@@ -27,6 +27,25 @@
       </ul>
     </section>
 
+    <section id="demo" class="box">
+      <h2>Try it</h2>
+      <div class="window" data-storage-key="wedding-rsvp-demo-v1">
+        <div class="window-title">
+          <span>Wedding RSVP · live demo</span>
+          <span class="window-buttons" aria-hidden="true"><span></span><span></span></span>
+        </div>
+        <div class="window-tabs" role="tablist" aria-label="Demo views">
+          <a role="tab" aria-selected="true" tabindex="0" target="wedding-demo" href="/projects/wedding-rsvp/demo/rsvp.html">Guest view</a>
+          <a role="tab" aria-selected="false" tabindex="-1" target="wedding-demo" href="/projects/wedding-rsvp/demo/dashboard/">Couple's view</a>
+        </div>
+        <iframe class="window-frame" name="wedding-demo" title="Wedding RSVP demo, guest view" src="/projects/wedding-rsvp/demo/rsvp.html"></iframe>
+      </div>
+      <p class="window-actions">
+        <a class="btn" data-window-open href="/projects/wedding-rsvp/demo/rsvp.html" target="_blank" rel="noopener">Open full screen ↗</a>
+        <button class="btn" type="button" data-window-reset hidden>Reset demo</button>
+      </p>
+    </section>
+
     <section id="problem" class="box">
       <h2>The problem</h2>
       <p>Wedding invitations go out by household, not by individual. The couple needed one place where a guest could find their invitation, answer for everyone on it, and change an answer later, with the couple able to see who had responded. The alternative was texts and spreadsheets.</p>
@@ -65,5 +84,6 @@
       <a class="btn" href="/#projects">Back to projects</a>
     </section>
   </main>
+  <script type="module" src="/js/window.js"></script>
 </body>
 </html>

@@ -466,8 +466,45 @@ def check_demo():
     return errs
 
 
+def check_windows():
+    f = ROOT / "projects" / "wedding-rsvp" / "index.html"
+    if not f.is_file():
+        return ["projects/wedding-rsvp/index.html missing"]
+    errs = []
+    dom = parse(read(f))
+    secs = [n for n in dom.walk() if n.tag == "section"]
+    ids = [n.attrs.get("id") for n in secs]
+    if "header" not in ids or "demo" not in ids or ids.index("demo") != ids.index("header") + 1:
+        errs.append("section#demo must come directly after section#header")
+    demo = next((n for n in secs if n.attrs.get("id") == "demo"), None)
+    if demo is not None:
+        frames = demo.find_all("iframe")
+        if not frames:
+            errs.append("#demo has no iframe")
+        for fr in frames:
+            if not (fr.attrs.get("title") or "").strip():
+                errs.append("#demo iframe has no title")
+            src = fr.attrs.get("src") or ""
+            if not src.startswith("/") or _resolve(src) is None:
+                errs.append(f"#demo iframe src {src!r} does not resolve")
+        hrefs = [a.attrs.get("href") for a in demo.find_all("a")]
+        for want in ("/projects/wedding-rsvp/demo/rsvp.html", "/projects/wedding-rsvp/demo/dashboard/"):
+            if want not in hrefs:
+                errs.append(f"#demo lacks a tab link to {want}")
+        if not [n for n in demo.walk() if "data-window-open" in n.attrs]:
+            errs.append("#demo lacks [data-window-open]")
+        if not [n for n in demo.walk() if "data-window-reset" in n.attrs]:
+            errs.append("#demo lacks [data-window-reset]")
+    home = parse(read(ROOT / "index.html"))
+    card = next((a for a in home.find_all("a", cls="card")
+                 if a.attrs.get("href") == "/projects/wedding-rsvp/"), None)
+    if card is None or not any(m.full_text() == "Live demo" for m in card.find_all(cls="marker")):
+        errs.append('home wedding card lacks a .marker reading "Live demo"')
+    return errs
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
-          check_contrast, check_banned, check_case_studies, check_home, check_demo]
+          check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows]
 
 
 def selftest():
