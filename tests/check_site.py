@@ -427,6 +427,22 @@ def check_home():
         errs.append("#hero lacks feature card linking /projects/receiptshield/")
     if not any("mateo.jpg" in (i.attrs.get("src") or "") for i in hero.find_all("img")):
         errs.append("#hero lacks mateo.jpg")
+    pitch = hero.find_all(cls="pitch")
+    ptext = " ".join(pitch[0].full_text().split()) if pitch else ""
+    for line in ("Software developer · M.S. in Computer Science, Arizona State University, December 2026",
+                 "Open to software developer and engineer roles in the Phoenix area or remote, starting January 2027."):
+        if line not in ptext:
+            errs.append(f"#hero .pitch lacks: {line}")
+    strip = hero.find_all(cls="contact-strip")
+    want_strip = ["/resume.pdf", "https://www.linkedin.com/in/matthew-rajewski-9422a3261/",
+                  "https://github.com/mateojamez/", "mailto:matthewjrajewski@gmail.com"]
+    got_strip = [a.attrs.get("href") for a in strip[0].find_all("a")] if strip else None
+    if got_strip != want_strip:
+        errs.append(f"#hero .contact-strip hrefs {got_strip} != {want_strip}")
+    s_pos = raw.find('class="contact-strip"')
+    c_pos = raw.find('href="/projects/receiptshield/"')
+    if s_pos < 0 or c_pos < 0 or s_pos > c_pos:
+        errs.append("contact strip must come before the feature card link")
     pos = {k: raw.find(f'id="{k}"') for k in ("hero", "about", "projects")}
     label = raw.lower().find("featured projects")
     if label < 0:

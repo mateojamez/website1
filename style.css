@@ -112,6 +112,23 @@ a { color: inherit; }
   align-items: center;
 }
 
+.pitch { margin: 0 0 16px; }
+
+.availability {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.contact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
 .feature {
   padding: 20px;
   background: var(--pattern-dots), var(--soft);
