@@ -6,6 +6,8 @@ from playwright.sync_api import sync_playwright
 PAGES = {"home": "/"}
 for slug in ["receiptshield", "homelab", "wedding-rsvp", "connexpay", "musicmatcher", "mts-automation"]:
     PAGES[slug] = f"/projects/{slug}/"
+PAGES["demo-rsvp"] = "/projects/wedding-rsvp/demo/rsvp.html"
+PAGES["demo-dashboard"] = "/projects/wedding-rsvp/demo/dashboard/"
 WIDTHS = [375, 768, 1280]
 OUT = Path(__file__).parent / "screenshots"
 
@@ -30,7 +32,7 @@ def main(base):
                     print(f"{'ok  ' if ok else 'FAIL'} {name}-{w}: status={status} scrollWidth={sw} innerWidth={iw}")
                     if not ok:
                         failures.append(f"{name}-{w}")
-                    if name != "home":
+                    if name != "home" and not name.startswith("demo-"):
                         sv, dv = page.evaluate(
                             "(() => {const s=document.querySelector('.diagram svg'); return [s.getBoundingClientRect().width, s.parentElement.getBoundingClientRect().width];})()")
                         okd = sv <= dv + 0.5
