@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = {"computeit", "geogebra"}
 SLUGS = ["receiptshield", "homelab", "wedding-rsvp", "connexpay", "musicmatcher", "mts-automation"]
 NAV_LINKS = ["/", "/#projects", "/#about"]
-EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojamez/", "linkedin.com")
+EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojamez/", "linkedin.com",
+               "mateojamez.com/")
 TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
           "radius-lg", "radius-md", "radius-pill", "border-thick", "border",
           "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit"]
@@ -522,8 +523,50 @@ def check_windows():
     return errs
 
 
+SITE = "https://mateojamez.com/"
+
+
+def check_previews():
+    errs = []
+    ps = pages()
+    if not ps:
+        return ["no pages found"]
+    for p in ps:
+        dom = parse(read(p))
+        label = rel(p)
+        links = {(n.attrs.get("rel") or ""): n.attrs for n in dom.find_all("link")}
+        metas = {}
+        for n in dom.find_all("meta"):
+            key = n.attrs.get("property") or n.attrs.get("name")
+            if key:
+                metas[key] = n.attrs.get("content")
+        icon = links.get("icon")
+        if not icon or not icon.get("href", "").startswith("/") or _resolve(icon["href"]) is None:
+            errs.append(f"{label}: icon link missing or does not resolve")
+        want = SITE if p.parent == ROOT else f"{SITE}projects/{p.parent.name}/"
+        canon = links.get("canonical", {}).get("href")
+        if canon != want:
+            errs.append(f"{label}: canonical {canon!r} != {want!r}")
+        if metas.get("og:url") != want:
+            errs.append(f"{label}: og:url {metas.get('og:url')!r} != {want!r}")
+        titles = dom.find_all("title")
+        title = titles[0].full_text() if titles else None
+        if metas.get("og:title") != title:
+            errs.append(f"{label}: og:title != <title>")
+        if metas.get("og:description") != metas.get("description"):
+            errs.append(f"{label}: og:description != meta description")
+        img = metas.get("og:image") or ""
+        if not img.startswith(SITE) or _resolve("/" + img[len(SITE):]) is None:
+            errs.append(f"{label}: og:image {img!r} missing or does not resolve")
+        if not metas.get("og:type"):
+            errs.append(f"{label}: og:type missing")
+        if not metas.get("twitter:card"):
+            errs.append(f"{label}: twitter:card missing")
+    return errs
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
-          check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows]
+          check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews]
 
 
 def selftest():
