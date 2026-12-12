@@ -8,3 +8,19 @@
   color: var(--ink);
   opacity: 0.85;
 }
+
+/* Where the parchment fills the screen, the path decal hangs past the right edge.
+ * Clip it here, as the source does for .title-page, so the page is no wider than
+ * the screen. clip, unlike hidden, makes no scroll box, so the sticky header stays. */
+@media (max-width: 64rem) {
+  main {
+    overflow-x: clip;
+  }
+}
+
+/* On phones the path decal sits over the note's right end; keep the text clear of it. */
+@media (max-width: 720px) {
+  .demo-note {
+    padding-inline: 3.5rem;
+  }
+}
