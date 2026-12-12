@@ -23,7 +23,8 @@
       <p class="dates">Since April 2026</p>
       <ul class="tags">
         <li class="tag">JavaScript</li>
-        <li class="tag">SQL</li>
+        <li class="tag">PostgreSQL</li>
+        <li class="tag">Python</li>
       </ul>
     </section>
 
@@ -50,36 +51,51 @@
 
     <section id="problem" class="box">
       <h2>The problem</h2>
-      <p>Wedding invitations go out by household, not by individual. The couple needed one place where a guest could find their invitation, answer for everyone on it, and change an answer later, with the couple able to see who had responded. The alternative was texts and spreadsheets.</p>
+      <p>Wedding invitations go out by household, and not every household is invited to every event. Each invitation names a household and, for each of the wedding's three events, how many seats it holds. The couple needed one place where a guest could find their invitation, answer every event for the household, and change an answer later, plus a view of who had answered. The alternative was texts and spreadsheets.</p>
     </section>
 
     <section id="built" class="box">
       <h2>What I built</h2>
-      <p>The site is a static multi-page front end with a hosted database. This project follows an earlier version of the site.</p>
-      <p>A guest types a first name, a last name, or both. The page searches guest records and narrows the matches. One match opens that guest's household. Several matches show a short list with each guest's name and household label so they can pick the right one.</p>
-      <p>The household form has one card per guest, each with an attending choice and a dietary note. A separate response view for the couple sorts guests into attending, not attending, and no response.</p>
+      <p>The site is a static multi-page front end that calls a hosted PostgreSQL database from the browser, with no application server. It first stored one answer per guest, then moved to one answer per invitation and event, with seat counts.</p>
+      <p>A guest types any part of the name on their invitation. The search ignores case, punctuation, and filler words such as "and" and "family". Every typed word must match a word in the name exactly, as a prefix of three or more letters, or with a small typo: one edit in a word of four to six letters, two in a word of seven or more. Exact matches sort first, and the search returns at most 10. One match opens the invitation. Several show a list to choose from.</p>
+      <p>The form lists each invited event. A one-seat invitation answers Yes or No. A larger one answers Yes and then how many are coming, up to its seats. Every answer is stored as a head count, with 0 meaning No, and one note per invitation holds dietary needs.</p>
+      <p>The couple's view totals each event: people coming, invitations declined and replied, and seats still waiting on a reply. It lists every invitation with its answers and filters by event or by name.</p>
+      <p>The guest list starts as the couple's spreadsheet. A Python script turns its CSV export into SQL inserts. It merges a household that appears on both the ceremony and reception lists into one invitation that keeps each list's seat count, cleans up names, warns about seat counts it can't read, and refuses to write its output inside the repository, because that output holds the guest list.</p>
       <div class="diagram">
-        <svg role="img" aria-label="A name lookup reads from the hosted database, and the household form reads and writes it. A separate couple's view sits beside the name lookup." viewBox="0 0 320 222" width="100%">
+        <svg role="img" aria-label="The guest RSVP page and the couple's view both call four database functions. Only those functions read and write the tables, which the browser can't reach directly." viewBox="0 0 320 222" width="100%">
           <rect class="node" x="20" y="10" width="135" height="50" rx="8"/>
-          <text class="label" x="87" y="40" text-anchor="middle">Name lookup</text>
+          <text class="label" x="87" y="40" text-anchor="middle">Guest RSVP page</text>
           <rect class="node" x="165" y="10" width="135" height="50" rx="8"/>
           <text class="label" x="232" y="40" text-anchor="middle">Couple's view</text>
           <path class="edge" d="M 87 60 L 87 84"/>
           <polygon class="node-alt" points="87,86 83,78 91,78"/>
+          <path class="edge" d="M 232 60 L 232 84"/>
+          <polygon class="node-alt" points="232,86 228,78 236,78"/>
           <rect class="node-alt" x="20" y="86" width="280" height="50" rx="8"/>
-          <text class="label" x="160" y="116" text-anchor="middle">Hosted database</text>
+          <text class="label" x="160" y="116" text-anchor="middle">Four database functions</text>
           <path class="edge" d="M 160 138 L 160 160"/>
           <polygon class="node-alt" points="160,136 156,144 164,144"/>
           <polygon class="node-alt" points="160,162 156,154 164,154"/>
           <rect class="node" x="20" y="162" width="280" height="50" rx="8"/>
-          <text class="label" x="160" y="192" text-anchor="middle">Household form</text>
+          <text class="label" x="160" y="192" text-anchor="middle">Tables, no direct access</text>
         </svg>
       </div>
     </section>
 
     <section id="hard-part" class="box">
       <h2>The hard part</h2>
-      <p>Guests need to be able to change an answer without leaving a duplicate behind. A plain insert would pile up rows for the same person. Instead, each response is keyed by guest and event, and submitting writes every row in the household as an upsert. A repeat submission updates the existing rows and never creates new ones, so the couple always sees one current answer per guest.</p>
+      <p>The browser holds a public key, so the database can't trust anything the page sends. Row-level security is on with no policies, and the public role has no table privileges, so that key can't read or write a table directly. Instead, the page calls four functions that run with the owner's rights: find invitations by name, load one invitation, save an RSVP, and report every answer to the couple.</p>
+      <p>The save function enforces the rules the form also checks. The invitation must exist, every invited event needs an answer and no other event may have one, each answer must be a whole number from 0 to that event's seats, and the note must be 500 characters or fewer. Any failure raises an error that rolls back the whole call, so a rejected RSVP saves nothing. Each answer is an upsert keyed by invitation, so a guest can change an answer and the couple still sees one current answer per event.</p>
+    </section>
+
+    <section id="results" class="box">
+      <h2>Results</h2>
+      <ul>
+        <li>A SQL check script runs inside a transaction that rolls back. It covers the search rules (typos, prefixes, punctuation, and blank or filler-only searches), every kind of rejected RSVP, that a rejected RSVP saves nothing, and that a second submit updates rows instead of adding them.</li>
+        <li>Node tests cover the answer, totals, and name filter logic shared by the RSVP page and the couple's view.</li>
+        <li>Python unit tests cover the import script's merging, name cleanup, SQL escaping, leaving addresses out of the output, and refusing to write inside the repository.</li>
+        <li>The demo on this page runs the site's own RSVP page and couple's view, with the four database functions ported to JavaScript and run on fictional guests.</li>
+      </ul>
     </section>
 
     <section id="links" class="box">
