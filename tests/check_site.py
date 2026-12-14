@@ -4,6 +4,7 @@ Usage: python tests/check_site.py [--selftest]
 Prints "PASS name" or "FAIL name: detail" per check; exits 0 only if all pass.
 """
 import re
+import shutil
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -565,8 +566,25 @@ def check_previews():
     return errs
 
 
+def check_resume():
+    f = ROOT / "resume.pdf"
+    if not f.is_file():
+        return ["resume.pdf is missing"]
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return ["install pdftotext to scan the résumé"]
+    literals, errs = _banned_literals()
+    if errs:
+        return errs
+    r = subprocess.run([exe, str(f), "-"], capture_output=True, text=True, encoding="utf-8")
+    if r.returncode != 0:
+        return [f"pdftotext failed ({r.returncode}): {r.stderr.strip()}"]
+    return scan_banned(r.stdout, "resume.pdf", literals)
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
-          check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews]
+          check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews,
+          check_resume]
 
 
 def selftest():
