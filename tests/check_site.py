@@ -579,6 +579,8 @@ def check_resume():
     r = subprocess.run([exe, str(f), "-"], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         return [f"pdftotext failed ({r.returncode}): {r.stderr.strip()}"]
+    if len(r.stdout.strip()) < 200:
+        return ["resume.pdf has no text layer to scan (image-only PDF?)"]
     return scan_banned(r.stdout, "resume.pdf", literals)
 
 
