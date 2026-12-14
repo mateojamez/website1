@@ -436,7 +436,7 @@ def check_home():
         if line not in ptext:
             errs.append(f"#hero .pitch lacks: {line}")
     strip = hero.find_all(cls="contact-strip")
-    want_strip = ["/resume.pdf", "https://www.linkedin.com/in/matthew-rajewski-9422a3261/",
+    want_strip = ["/MatthewRajewskiResume_12142026.pdf", "https://www.linkedin.com/in/matthew-rajewski-9422a3261/",
                   "https://github.com/mateojamez/", "mailto:matthewjrajewski@gmail.com"]
     got_strip = [a.attrs.get("href") for a in strip[0].find_all("a")] if strip else None
     if got_strip != want_strip:
@@ -567,9 +567,9 @@ def check_previews():
 
 
 def check_resume():
-    f = ROOT / "resume.pdf"
+    f = ROOT / "MatthewRajewskiResume_12142026.pdf"
     if not f.is_file():
-        return ["resume.pdf is missing"]
+        return ["MatthewRajewskiResume_12142026.pdf is missing"]
     exe = shutil.which("pdftotext")
     if not exe:
         return ["install pdftotext to scan the résumé"]
@@ -580,8 +580,8 @@ def check_resume():
     if r.returncode != 0:
         return [f"pdftotext failed ({r.returncode}): {r.stderr.strip()}"]
     if len(r.stdout.strip()) < 200:
-        return ["resume.pdf has no text layer to scan (image-only PDF?)"]
-    return scan_banned(r.stdout, "resume.pdf", literals)
+        return ["MatthewRajewskiResume_12142026.pdf has no text layer to scan (image-only PDF?)"]
+    return scan_banned(r.stdout, "MatthewRajewskiResume_12142026.pdf", literals)
 
 
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
