@@ -168,9 +168,81 @@ ul.tags { margin: 0 0 1em; padding: 0; list-style: none; }
 }
 
 .side {
-  background: var(--pattern-circuit), var(--soft);
+  position: relative;
+  min-height: 320px;
+  overflow: visible;
+  background: var(--soft);
   border: var(--border) solid var(--main);
   border-radius: var(--radius-md);
+}
+
+.side-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.side-trace path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace {
+  stroke: color-mix(in srgb, var(--main) 45%, transparent);
+  stroke-width: 3;
+}
+
+.pulse {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-dasharray: 18 600;
+  stroke-dashoffset: 618;
+  opacity: 0;
+}
+
+.chip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--surface);
+  border: 3px solid var(--main);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--deep);
+  color: var(--deep);
+  transform: translate(-50%, -50%);
+}
+
+.chip svg { width: 22px; height: 22px; }
+
+.chip::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: 200px;
+  padding: 4px 12px;
+  background: var(--deep);
+  border-radius: var(--radius-pill);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+@media (hover: hover) {
+  .chip:hover { z-index: 3; }
+  .chip:hover::after { opacity: 1; }
 }
 
 .contact { overflow-wrap: anywhere; }
@@ -387,6 +459,27 @@ svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
   .btn:active {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 var(--deep);
+  }
+
+  /* About side panels */
+  @keyframes m-run {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes m-flash {
+    0% { background-color: var(--surface); }
+    4% { background-color: var(--accent); }
+    14% { background-color: var(--surface); }
+  }
+  .pulse { opacity: 1; animation: m-run 3.6s linear infinite; }
+  .side-right .pulse { animation-delay: -1.8s; }
+  .chip {
+    animation: m-flash 3.6s linear infinite;
+    animation-delay: var(--d);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .chip::after { transition: opacity 0.12s; }
+  @media (hover: hover) {
+    .chip:hover { transform: translate(calc(-50% - 2px), calc(-50% - 2px)); }
   }
 
   /* Scroll-in (the script sets motion-ready and in-view) */

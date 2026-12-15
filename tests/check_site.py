@@ -455,6 +455,25 @@ def check_home():
     want = [f"/projects/{s}/" for s in SLUGS[1:]]
     if got != want:
         errs.append(f"#projects cards {got} != {want}")
+    sides = [c for c in byid["about"].children if "side" in (c.attrs.get("class") or "").split()]
+    if len(sides) != 2 or any(c.attrs.get("aria-hidden") != "true" for c in sides):
+        errs.append("#about needs exactly two .side children with aria-hidden=\"true\"")
+    else:
+        want_labels = (
+            ["Mesa, Arizona", "B.S. and M.S. in Computer Science, Arizona State University",
+             "Open to work, January 2027"],
+            ["C# and .NET", "TypeScript and React", "Python", "SQL and PostgreSQL"],
+        )
+        for name, side, want_l in zip(("left", "right"), sides, want_labels):
+            trace = side.find_all("svg", cls="side-trace")
+            if not trace or not trace[0].find_all("path", cls="trace") or not trace[0].find_all("path", cls="pulse"):
+                errs.append(f"{name} .side lacks svg.side-trace with path.trace and path.pulse")
+            got_l = [c.attrs.get("data-label") for c in side.find_all(cls="chip")]
+            if got_l != want_l:
+                errs.append(f"{name} .side chip labels {got_l} != {want_l}")
+            for n in side.walk():
+                if n.tag in ("a", "button") or "tabindex" in n.attrs:
+                    errs.append(f"{name} .side contains focusable <{n.tag}>")
     return errs
 
 

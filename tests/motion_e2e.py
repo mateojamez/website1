@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 REVEAL_OPACITY = "Array.from(document.querySelectorAll('[data-reveal]')).map(e => getComputedStyle(e).opacity)"
 INFINITE = """() => document.getAnimations()
   .filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity)
-  .map(a => (a.effect.target.className || '').toString())"""
+  .map(a => a.effect.target.tagName.toLowerCase() + '.' + (a.effect.target.getAttribute('class') || '').replace(/ /g, '.'))"""
 FINITE_RUNNING = """() => document.getAnimations()
   .filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity).length"""
 
@@ -59,8 +59,11 @@ def main(base):
             n = page.evaluate(FINITE_RUNNING)
             assert n == 0, f"{n} finite animations still running"
             inf = page.evaluate(INFINITE)
-            assert len(inf) == 2, f"infinite animations: {inf}"
-            assert any("feature" in c for c in inf) and any("status-dot" in c for c in inf), f"targets {inf}"
+            assert len(inf) == 11, f"infinite animations: {inf}"
+            has = lambda cls: sum(1 for t in inf if cls in t.split(".")[1:])
+            assert has("feature") == 1 and has("status-dot") == 1, f"targets {inf}"
+            assert sum(1 for t in inf if t.startswith("path.") and "pulse" in t.split(".")) == 2, f"pulses {inf}"
+            assert has("chip") == 7, f"chips {inf}"
             page.close()
 
         def c4():
@@ -109,14 +112,35 @@ def main(base):
             assert ops and all(o == "1" for o in ops), f"print opacities {ops}"
             page.close()
 
+        def c9():
+            page = fresh(1280, 900)
+            page.locator("#about").scroll_into_view_if_needed()
+            page.wait_for_timeout(800)
+            label = "B.S. and M.S. in Computer Science, Arizona State University"
+            chip = page.locator(f'.chip[data-label="{label}"]')
+            chip.hover()
+            page.wait_for_timeout(300)
+            op = chip.evaluate("e => getComputedStyle(e, '::after').opacity")
+            assert op == "1", f"pill opacity {op}"
+            box = chip.evaluate("""e => {
+              const r = e.getBoundingClientRect(), s = getComputedStyle(e, '::after');
+              const w = parseFloat(s.width), cx = r.left + r.width / 2;
+              return [cx - w / 2, cx + w / 2, window.innerWidth, parseFloat(s.height)];
+            }""")
+            assert 0 <= box[0] and box[1] <= box[2], f"pill spans {box[0]}..{box[1]} of {box[2]}"
+            sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+            assert sw <= iw, f"scrollWidth {sw} > innerWidth {iw}"
+            page.close()
+
         case("1 reduced motion is still and visible", c1)
         case("2 JavaScript off keeps content visible", c2)
-        case("3 load animations finish, two loops remain", c3)
+        case("3 load animations finish, eleven loops remain", c3)
         case("4 hover transforms work after load", c4)
         case("5 cards reveal on scroll", c5)
         case("6 keyboard focus reveals a card", c6)
         case("7 no horizontal overflow mid-animation at 375", c7)
         case("8 print shows unrevealed sections", c8)
+        case("9 side tile label pill stays inside the viewport", c9)
         browser.close()
 
     if errors:
