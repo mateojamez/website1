@@ -637,6 +637,14 @@ def check_motion():
     for name, n in targets:
         if "data-reveal" not in n.attrs:
             errs.append(f"index.html: {name} missing data-reveal")
+    if not (ROOT / "js" / "motion.js").exists():
+        errs.append("js/motion.js is missing")
+    if not any(n.tag == "script" and n.attrs.get("src") == "/js/motion.js" and "defer" in n.attrs
+               for n in dom.walk()):
+        errs.append('index.html: missing <script src="/js/motion.js" defer>')
+    for pg in pages():
+        if rel(pg) != "index.html" and "motion.js" in read(pg):
+            errs.append(f"{rel(pg)}: references motion.js")
     return errs
 
 

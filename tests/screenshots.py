@@ -20,7 +20,7 @@ def main(base):
         browser = p.chromium.launch()
         for name, path in PAGES.items():
             for w in WIDTHS:
-                page = browser.new_page(viewport={"width": w, "height": 900})
+                page = browser.new_page(viewport={"width": w, "height": 900}, reduced_motion="reduce")
                 try:
                     resp = page.goto(base + path, wait_until="networkidle")
                     status = resp.status if resp else None

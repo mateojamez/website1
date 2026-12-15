@@ -1,0 +1,121 @@
+"""Browser checks for the home page motion. Usage: python tests/motion_e2e.py http://localhost:8000"""
+import sys
+from playwright.sync_api import sync_playwright
+
+REVEAL_OPACITY = "Array.from(document.querySelectorAll('[data-reveal]')).map(e => getComputedStyle(e).opacity)"
+INFINITE = """() => document.getAnimations()
+  .filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity)
+  .map(a => (a.effect.target.className || '').toString())"""
+FINITE_RUNNING = """() => document.getAnimations()
+  .filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity).length"""
+
+
+def main(base):
+    base = base.rstrip("/")
+    errors, failed = [], []
+
+    def case(name, fn):
+        try:
+            fn()
+            print(f"ok   {name}")
+        except Exception as e:  # noqa: BLE001
+            failed.append(name)
+            print(f"FAIL {name}: {e}")
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def watch(page):
+            page.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+            return page
+
+        def fresh(w=1280, h=900, **kw):
+            page = watch(browser.new_page(viewport={"width": w, "height": h}, **kw))
+            page.goto(base + "/", wait_until="load")
+            return page
+
+        def c1():
+            page = fresh(reduced_motion="reduce")
+            running = page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length")
+            assert running == 0, f"{running} animations running"
+            ops = page.evaluate(REVEAL_OPACITY)
+            assert ops and all(o == "1" for o in ops), f"opacities {ops}"
+            assert not page.evaluate("document.documentElement.classList.contains('motion-ready')"), "motion-ready set"
+            page.close()
+
+        def c2():
+            ctx = browser.new_context(java_script_enabled=False, viewport={"width": 1280, "height": 900})
+            page = ctx.new_page()
+            page.goto(base + "/", wait_until="load")
+            ops = [page.locator("[data-reveal]").nth(i).evaluate("e => getComputedStyle(e).opacity")
+                   for i in range(page.locator("[data-reveal]").count())]
+            assert ops and all(o == "1" for o in ops), f"opacities {ops}"
+            ctx.close()
+
+        def c3():
+            page = fresh()
+            page.wait_for_timeout(1000)
+            n = page.evaluate(FINITE_RUNNING)
+            assert n == 0, f"{n} finite animations still running"
+            inf = page.evaluate(INFINITE)
+            assert len(inf) == 2, f"infinite animations: {inf}"
+            assert any("feature" in c for c in inf) and any("status-dot" in c for c in inf), f"targets {inf}"
+            page.close()
+
+        def c4():
+            page = fresh()
+            page.wait_for_timeout(1200)
+            for sel in (".feature", ".hero .photo"):
+                page.hover(sel)
+                page.wait_for_timeout(300)
+                t = page.eval_on_selector(sel, "e => getComputedStyle(e).transform")
+                assert t != "none", f"{sel} transform is none on hover"
+            page.close()
+
+        def c5():
+            page = fresh(h=800)
+            before = page.evaluate("Array.from(document.querySelectorAll('a.card')).filter(c => !c.classList.contains('in-view')).length")
+            assert before >= 1, "every card already in view at load (800 px viewport)"
+            page.locator("a.card").last.scroll_into_view_if_needed()
+            page.wait_for_timeout(600)
+            bad = page.evaluate("Array.from(document.querySelectorAll('a.card')).filter(c => !c.classList.contains('in-view') || getComputedStyle(c).opacity !== '1').length")
+            assert bad == 0, f"{bad} cards not revealed"
+            page.close()
+
+        def c6():
+            page = fresh()
+            page.evaluate("Array.from(document.querySelectorAll('a.card')).pop().focus()")
+            page.wait_for_timeout(600)
+            assert page.evaluate("Array.from(document.querySelectorAll('a.card')).pop().classList.contains('in-view')"), "no in-view"
+            page.close()
+
+        def c7():
+            page = watch(browser.new_page(viewport={"width": 375, "height": 800}))
+            page.goto(base + "/", wait_until="commit")
+            page.wait_for_load_state("domcontentloaded")
+            page.wait_for_timeout(100)
+            sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+            assert sw <= iw, f"scrollWidth {sw} > innerWidth {iw}"
+            page.close()
+
+        case("1 reduced motion is still and visible", c1)
+        case("2 JavaScript off keeps content visible", c2)
+        case("3 load animations finish, two loops remain", c3)
+        case("4 hover transforms work after load", c4)
+        case("5 cards reveal on scroll", c5)
+        case("6 keyboard focus reveals a card", c6)
+        case("7 no horizontal overflow mid-animation at 375", c7)
+        browser.close()
+
+    if errors:
+        failed.append("console")
+        print("FAIL console/page errors: " + "; ".join(errors))
+    if failed:
+        return 1
+    print("all assertions passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"))
