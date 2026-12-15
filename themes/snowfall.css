@@ -1,0 +1,43 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap");
+
+:root[data-theme="snowfall"] {
+  --bg: #f2f7f4;
+  --surface: #ffffff;
+  --ink: #1f2a24;
+  --deep: #123524;
+  --main: #c8102e;
+  --ok: #1f7a4d;
+  --main-text: #a50d26;
+  --accent: #1f7a4d;
+  --soft: #e3f1e8;
+  --soft2: #fde8e4;
+  --font: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --heading-weight: 800;
+  --heading: #123524;
+  --on-accent: #ffffff;
+  --on-main: #ffffff;
+  --shadow-ink: #123524;
+  --line: #123524;
+  --focus-ring: #123524;
+  --label-bg: #123524;
+  --label-ink: #ffffff;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
+
+  /* snow: two dots per 14px tile, so the pattern repeats every 14px on both axes */
+  --pattern-dots:
+    radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--main) 28%, transparent) 1.8px, transparent 2.3px) 0 0 / 14px 14px,
+    radial-gradient(circle at 75% 75%, color-mix(in srgb, var(--accent) 24%, transparent) 1.3px, transparent 1.8px) 0 0 / 14px 14px;
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}

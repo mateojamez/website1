@@ -1,0 +1,41 @@
+@import url("https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Nunito:wght@400;700;800&display=swap");
+
+:root[data-theme="victory-lap"] {
+  --bg: #fff6e0;
+  --surface: #ffffff;
+  --ink: #1c1c1c;
+  --deep: #111111;
+  --main: #e10600;
+  --ok: #15803d;
+  --main-text: #c00500;
+  --accent: #ffcc00;
+  --soft: #ffe9a8;
+  --soft2: #ffe0d6;
+  --font: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Racing Sans One', Impact, sans-serif;
+  --heading-weight: 400;
+  --heading: #111111;
+  --on-accent: #111111;
+  --on-main: #ffffff;
+  --shadow-ink: #111111;
+  --line: #111111;
+  --focus-ring: #111111;
+  --label-bg: #111111;
+  --label-ink: #ffffff;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
+
+  /* hazard stripes: 45deg bands on a 28px tile */
+  --pattern-dots: linear-gradient(45deg, color-mix(in srgb, var(--deep) 14%, transparent) 25%, transparent 25% 50%, color-mix(in srgb, var(--deep) 14%, transparent) 50% 75%, transparent 75%) 0 0 / 28px 28px;
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}

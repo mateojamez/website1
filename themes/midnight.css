@@ -1,0 +1,42 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap");
+
+/* Midnight: dark. Light ink and lines on dark surfaces, gold accent keeps dark text. */
+:root[data-theme="midnight"] {
+  --bg: #0e131d;
+  --surface: #18202e;
+  --ink: #e4e9f2;
+  --deep: #f5f7fb;
+  --main: #5b8cff;
+  --ok: #4ade80;
+  --main-text: #8fb0ff;
+  --accent: #ffb020;
+  --soft: #22304a;
+  --soft2: #3a2f1c;
+  --font: 'Space Grotesk', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --heading-weight: 800;
+  --heading: #f5f7fb;
+  --on-accent: #0e131d;
+  --on-main: #0e131d;
+  --shadow-ink: #5b8cff; /* blue hard shadows stay visible on the dark background */
+  --line: #e4e9f2;
+  --focus-ring: #f5f7fb;
+  --label-bg: #e4e9f2;
+  --label-ink: #0e131d;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
+
+  /* 14px dot grid in Midnight's blue */
+  --pattern-dots: radial-gradient(circle, color-mix(in srgb, var(--main) 38%, transparent) 1.5px, transparent 2px) 0 0 / 14px 14px;
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 22%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 22%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}

@@ -1,0 +1,43 @@
+@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;700;800&display=swap");
+
+:root[data-theme="webslinger"] {
+  --bg: #eef2fb;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --deep: #0b2a6f;
+  --main: #d62828;
+  --ok: #15803d;
+  --main-text: #b91c1c;
+  --accent: #1d4ed8;
+  --soft: #fde2e2;
+  --soft2: #dbe6fb;
+  --font: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Bangers', Impact, sans-serif;
+  --heading-weight: 400;
+  --heading: #0b2a6f;
+  --on-accent: #ffffff;
+  --on-main: #ffffff;
+  --shadow-ink: #0b2a6f;
+  --line: #0b2a6f;
+  --focus-ring: #0b2a6f;
+  --label-bg: #0b2a6f;
+  --label-ink: #ffffff;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
+
+  /* web: crossing diagonal threads forming a diamond lattice on a 28px tile */
+  --pattern-dots:
+    linear-gradient(45deg, transparent calc(50% - 1px), color-mix(in srgb, var(--deep) 22%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 28px 28px,
+    linear-gradient(135deg, transparent calc(50% - 1px), color-mix(in srgb, var(--deep) 22%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 28px 28px;
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}

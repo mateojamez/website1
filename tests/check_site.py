@@ -18,7 +18,22 @@ EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojam
                "mateojamez.com/")
 TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
           "radius-lg", "radius-md", "radius-pill", "border-thick", "border",
-          "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit", "ok"]
+          "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit", "ok",
+          # role tokens: each theme sets these so dark themes can invert them
+          "font-display", "heading", "on-accent", "on-main", "shadow-ink", "line", "focus-ring",
+          "label-bg", "label-ink", "heading-weight"]
+THEMES = ["tech", "midnight", "snowfall", "webslinger", "victory-lap", "tide-pool"]
+# (text token, background token) pairs style.css actually sets, found by auditing every rule:
+#   ink: body, .card, .dates, svg .label over bg / surface / soft / soft2
+#   heading: h1-h4, .chip icon, .window-tabs a over bg / surface / soft / soft2
+#   on-accent: .btn, .tag, .marker over accent
+#   on-main: .window-title over main
+#   label-ink: .chip::after over label-bg
+#   main-text: .nav, .nav a, .contact a over surface / bg
+PAIRS = [("ink", "bg"), ("ink", "surface"), ("ink", "soft"), ("ink", "soft2"),
+         ("heading", "bg"), ("heading", "surface"), ("heading", "soft"), ("heading", "soft2"),
+         ("on-accent", "accent"), ("on-main", "main"), ("label-ink", "label-bg"),
+         ("main-text", "surface"), ("main-text", "bg")]
 DEMO_SUFFIXES = {".html", ".js", ".css", ".svg"}
 DEMO_PAGES = ["projects/wedding-rsvp/demo/rsvp.html", "projects/wedding-rsvp/demo/dashboard/index.html"]
 DEMO_FORBIDDEN = ("esm.sh", "supabase.co")
@@ -215,15 +230,24 @@ def _strip_comments(css):
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
 
-def _token_block(css):
-    m = re.search(r'\[data-theme="tech"\]\s*\{(.*?)\n\}', css, flags=re.S) or \
-        re.search(r'\[data-theme="tech"\]\s*\{(.*?)\}', css, flags=re.S)
+def _token_block(css, theme="tech"):
+    pat = r'\[data-theme="' + re.escape(theme) + r'"\]\s*\{'
+    m = re.search(pat + r'(.*?)\n\}', css, flags=re.S) or re.search(pat + r'(.*?)\}', css, flags=re.S)
     return m.group(1) if m else None
+
+# Circuit's white-on-#2f6bff window title is 4.4988:1, a hair under 4.5. Circuit must render exactly
+# as it always has, so this one pairing is waived; every other theme must pass.
+CONTRAST_WAIVERS = {("tech", "on-main", "main")}
+
+
+def theme_files():
+    """(id, path) for each theme file that exists; later themes are skipped until their file lands."""
+    return [(t, ROOT / "themes" / f"{t}.css") for t in THEMES if (ROOT / "themes" / f"{t}.css").is_file()]
 
 
 def check_css():
     errs = []
-    sp, tp = ROOT / "style.css", ROOT / "themes" / "tech.css"
+    sp = ROOT / "style.css"
     if not sp.is_file():
         errs.append("style.css missing")
     else:
@@ -242,17 +266,22 @@ def check_css():
             errs.append("style.css lacks scroll-margin-top")
         if ":focus-visible" not in css:
             errs.append("style.css lacks :focus-visible")
-    if not tp.is_file():
+    if not (ROOT / "themes" / "tech.css").is_file():
         errs.append("themes/tech.css missing")
-    else:
-        block = _token_block(_strip_comments(read(tp)))
+    elif not re.search(r':root\s*,\s*\[data-theme="tech"\]\s*\{', _strip_comments(read(ROOT / "themes" / "tech.css"))):
+        errs.append('themes/tech.css selector must be :root, [data-theme="tech"]')
+    for t in THEMES:
+        if not (ROOT / "themes" / f"{t}.css").is_file():
+            errs.append(f"themes/{t}.css missing")
+    for t, tp in theme_files():
+        block = _token_block(_strip_comments(read(tp)), t)
         if block is None:
-            errs.append('themes/tech.css has no [data-theme="tech"] block')
-        else:
-            defined = set(re.findall(r"--([a-z0-9-]+)\s*:", block))
-            for t in TOKENS:
-                if t not in defined:
-                    errs.append(f"themes/tech.css missing token --{t}")
+            errs.append(f'themes/{t}.css has no [data-theme="{t}"] block')
+            continue
+        defined = set(re.findall(r"--([a-z0-9-]+)\s*:", block))
+        for tok in TOKENS:
+            if tok not in defined:
+                errs.append(f"themes/{t}.css missing token --{tok}")
     return errs
 
 
@@ -271,22 +300,23 @@ def _ratio(a, b):
 
 
 def check_contrast():
-    tp = ROOT / "themes" / "tech.css"
-    if not tp.is_file():
+    files = theme_files()
+    if not any(t == "tech" for t, _ in files):
         return ["themes/tech.css missing"]
-    block = _token_block(_strip_comments(read(tp)))
-    if block is None:
-        return ['themes/tech.css has no [data-theme="tech"] block']
-    colors = dict(re.findall(r"--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b", block))
     errs = []
-    for fg, bg in (("ink", "bg"), ("ink", "surface"), ("ink", "soft"), ("ink", "soft2"),
-                   ("deep", "accent"), ("main-text", "surface"), ("main-text", "bg")):
-        if fg not in colors or bg not in colors:
-            errs.append(f"missing hex token for {fg}/{bg}")
+    for t, tp in files:
+        block = _token_block(_strip_comments(read(tp)), t)
+        if block is None:
+            errs.append(f'themes/{t}.css has no [data-theme="{t}"] block')
             continue
-        r = _ratio(colors[fg], colors[bg])
-        if r < 4.5:
-            errs.append(f"{fg}/{bg} contrast {r:.2f} < 4.5")
+        colors = dict(re.findall(r"--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b", block))
+        for fg, bg in PAIRS:
+            if fg not in colors or bg not in colors:
+                errs.append(f"{t}: missing hex token for {fg}/{bg}")
+                continue
+            r = _ratio(colors[fg], colors[bg])
+            if r < 4.5 and (t, fg, bg) not in CONTRAST_WAIVERS:
+                errs.append(f"{t}: {fg}/{bg} contrast {r:.2f} < 4.5")
     return errs
 
 
@@ -667,9 +697,63 @@ def check_motion():
     return errs
 
 
+HEAD_SCRIPT = ('<script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}'
+               'if(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)t="midnight";'
+               'if(["midnight","snowfall","webslinger","victory-lap","tide-pool"].indexOf(t)<0)return;'
+               'document.documentElement.setAttribute("data-theme",t);'
+               "document.write('<link rel=\"stylesheet\" id=\"theme-css\" href=\"/themes/'+t+'.css\">')})();</script>")
+STYLE_LINK = '<link rel="stylesheet" href="/style.css">'
+TECH_LINK = '<link rel="stylesheet" href="/themes/tech.css">'
+
+
+def check_themes():
+    errs = []
+    for p in pages():
+        html = read(p)
+        if TECH_LINK not in html:
+            errs.append(f"{rel(p)}: no tech.css link")
+        i = html.find(STYLE_LINK)
+        if i < 0:
+            errs.append(f"{rel(p)}: no style.css link")
+        else:
+            before = html[:i].rstrip()
+            if not before.endswith(HEAD_SCRIPT):
+                errs.append(f"{rel(p)}: head script missing, altered, or not right before style.css link")
+        if html.count(HEAD_SCRIPT) != 1:
+            errs.append(f"{rel(p)}: head script must appear exactly once")
+        if not re.search(r'<script\s+src="/js/themes\.js"\s+defer\s*>', html):
+            errs.append(f'{rel(p)}: missing <script src="/js/themes.js" defer>')
+    if not (ROOT / "js" / "themes.js").is_file():
+        errs.append("js/themes.js is missing")
+    else:
+        js = read(ROOT / "js" / "themes.js")
+        for m in re.finditer(r'\{\s*id:\s*"([a-z-]+)".*?main:\s*"(#[0-9a-fA-F]+)".*?accent:\s*"(#[0-9a-fA-F]+)"', js):
+            tid, jm, ja = m.groups()
+            tp = ROOT / "themes" / f"{tid}.css"
+            if not tp.is_file():
+                continue
+            css = _strip_comments(read(tp))
+            for tok, jv in (("main", jm), ("accent", ja)):
+                mm = re.search(r"--" + tok + r"\s*:\s*(#[0-9a-fA-F]+)", css)
+                if not mm or mm.group(1).lower() != jv.lower():
+                    errs.append(f"js/themes.js {tid} {tok} {jv} != themes/{tid}.css --{tok} {mm.group(1) if mm else None}")
+        if len(re.findall(r'\{\s*id:\s*"', js)) != len(THEMES):
+            errs.append("js/themes.js THEMES entry count differs from THEMES")
+    others = [ROOT / "img" / "og-card.html"] + [p for p in demo_files() if p.suffix.lower() == ".html"]
+    for p in others:
+        if p.is_file():
+            t = read(p)
+            if "themes.js" in t or 'getItem("theme")' in t:
+                errs.append(f"{rel(p)}: must not load the theme script")
+    for t in THEMES:
+        if not (ROOT / "themes" / f"{t}.css").is_file():
+            errs.append(f"themes/{t}.css missing")
+    return errs
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
           check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews,
-          check_resume, check_motion]
+          check_resume, check_motion, check_themes]
 
 
 def selftest():

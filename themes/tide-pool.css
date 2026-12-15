@@ -1,0 +1,41 @@
+@import url("https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;800&display=swap");
+
+:root[data-theme="tide-pool"] {
+  --bg: #f6efe2;
+  --surface: #fffdf8;
+  --ink: #1d3347;
+  --deep: #12355b;
+  --main: #1f7a8c;
+  --ok: #15803d;
+  --main-text: #17606e;
+  --accent: #f4a261;
+  --soft: #dcefee;
+  --soft2: #fbe7d3;
+  --font: 'Nunito', system-ui, sans-serif;
+  --font-display: 'Pacifico', cursive;
+  --heading-weight: 400;
+  --heading: #12355b;
+  --on-accent: #12355b;
+  --on-main: #ffffff;
+  --shadow-ink: #12355b;
+  --line: #12355b;
+  --focus-ring: #12355b;
+  --label-bg: #12355b;
+  --label-ink: #ffffff;
+
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --border-thick: 8px;
+  --border: 3px;
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
+  --shadow-sm: 4px 4px 0 var(--main);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
+
+  /* waves: one crest per 14px tile, so the pattern repeats every 14px on both axes */
+  --pattern-dots: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--main) 22%, transparent) 30%, transparent 31%) 0 0 / 14px 14px;
+  --pattern-circuit:
+    radial-gradient(circle, var(--main) 3px, transparent 4px) 0 0 / 56px 56px,
+    linear-gradient(90deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 28px 28px,
+    linear-gradient(0deg, color-mix(in srgb, var(--main) 18%, transparent) 2px, transparent 2px) 0 0 / 56px 56px;
+}

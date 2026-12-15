@@ -52,20 +52,34 @@ def main(base):
                         n = page.evaluate("document.querySelectorAll('a[href]').length")
                         page.evaluate("document.activeElement && document.activeElement.blur()")
                         seen = 0
-                        for _ in range(n):
+                        for _ in range(n + 1):  # every link plus the theme dot
                             page.keyboard.press("Tab")
                             info = page.evaluate(
                                 "(() => {const e=document.activeElement; const c=getComputedStyle(e); return [e.tagName, e.getAttribute('href'), c.outlineStyle, c.outlineWidth];})()")
-                            if info[0] == "A":
+                            if info[0] == "A" or (info[0] == "BUTTON" and info[1] is None):
                                 seen += 1
                                 if info[2] == "none" or info[3] == "0px":
                                     failures.append(f"focus {info[1]}")
                                     print(f"FAIL focus outline {info[2]} {info[3]} on {info[1]}")
-                        print(f"{'ok  ' if seen == n else 'FAIL'} home-1280 tab: {seen}/{n} links reached with outline")
-                        if seen != n:
+                        print(f"{'ok  ' if seen == n + 1 else 'FAIL'} home-1280 tab: {seen}/{n + 1} stops reached with outline")
+                        if seen != n + 1:
                             failures.append("tab coverage")
                 finally:
                     page.close()
+        for tid in ["tech", "midnight", "snowfall", "webslinger", "victory-lap", "tide-pool"]:
+            page = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            try:
+                page.add_init_script(f"try {{ localStorage.setItem('theme', '{tid}'); }} catch (e) {{}}")
+                page.goto(base + "/", wait_until="networkidle")
+                page.evaluate("document.fonts.ready")
+                got = page.evaluate("document.documentElement.getAttribute('data-theme')")
+                ok = got == tid
+                print(f"{'ok  ' if ok else 'FAIL'} home-{tid}-1280: data-theme={got}")
+                if not ok:
+                    failures.append(f"home-{tid}-1280 theme {got}")
+                page.screenshot(path=str(OUT / f"home-{tid}-1280.png"), full_page=True)
+            finally:
+                page.close()
         browser.close()
     if failures:
         print("FAILED:", failures)

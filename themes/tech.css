@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap");
 
-[data-theme="tech"] {
+/* Role tokens: every theme file must define all of these. */
+:root, [data-theme="tech"] {
   --bg: #eef1f5;
   --surface: #ffffff;
   --ink: #20262e;
@@ -12,17 +13,27 @@
   --soft: #dfe8ff;
   --soft2: #ffeccc;
   --font: 'Lexend', system-ui, sans-serif;
+  --font-display: 'Lexend', system-ui, sans-serif; /* h1-h4 and other display type */
+  --heading-weight: 800;
+  --heading: #151a21; /* heading and icon color over bg, surface, soft, soft2 */
+  --on-accent: #151a21; /* text on --accent (.btn, .tag, .marker) */
+  --on-main: #ffffff; /* text and outlines on --main (.window-title) */
+  --shadow-ink: #151a21; /* hard drop shadows */
+  --line: #151a21; /* ink outlines: .btn border, diagram strokes, tab-bar rule */
+  --focus-ring: #151a21; /* :focus-visible outline */
+  --label-bg: #151a21; /* chip label pill background */
+  --label-ink: #ffffff; /* chip label pill text */
 
   --radius-lg: 18px;
   --radius-md: 14px;
   --radius-pill: 999px;
   --border-thick: 8px;
   --border: 3px;
-  --shadow-lg: 8px 8px 0 var(--deep);
+  --shadow-lg: 8px 8px 0 var(--shadow-ink);
   --shadow-sm: 4px 4px 0 var(--main);
-  --shadow-sm-deep: 4px 4px 0 var(--deep);
+  --shadow-sm-deep: 4px 4px 0 var(--shadow-ink);
 
-  /* 14px dot grid */
+  /* 14px dot grid. Any --pattern-dots must repeat every 14px along both axes: .feature drifts it 14px and loops. */
   --pattern-dots: radial-gradient(circle, color-mix(in srgb, var(--main) 30%, transparent) 1.5px, transparent 2px) 0 0 / 14px 14px;
   /* abstract circuit traces: grid lines plus node dots */
   --pattern-circuit:
