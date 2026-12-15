@@ -69,11 +69,15 @@ def main(base):
         def c4():
             page = fresh()
             page.wait_for_timeout(1200)
-            for sel in (".feature", ".hero .photo"):
+            for sel in (".feature",):
                 page.hover(sel)
                 page.wait_for_timeout(300)
                 t = page.eval_on_selector(sel, "e => getComputedStyle(e).transform")
                 assert t != "none", f"{sel} transform is none on hover"
+            page.hover(".hero .photo")
+            page.wait_for_timeout(300)
+            t = page.eval_on_selector(".hero .photo", "e => getComputedStyle(e).transform")
+            assert t == "none", f"photo moves on hover: {t}"
             page.close()
 
         def c5():

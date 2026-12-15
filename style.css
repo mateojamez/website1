@@ -447,7 +447,6 @@ svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
   .btn { transition: transform 0.12s, box-shadow 0.12s; }
   .card { transition: transform 0.15s, box-shadow 0.15s; }
   .feature { transition: transform 0.2s, box-shadow 0.2s; }
-  .hero .photo { transition: transform 0.2s; }
   @media (hover: hover) {
     .btn:hover {
       transform: translate(-2px, -2px);
@@ -458,7 +457,6 @@ svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
       transform: translate(-3px, -3px) rotate(-.6deg);
       box-shadow: 8px 8px 0 var(--main);
     }
-    .hero .photo:hover { transform: rotate(2deg) scale(1.02); }
   }
   .card:focus-visible { transform: translateY(-2px); }
   /* Keep after .btn:hover so the press wins when both apply */
