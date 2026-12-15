@@ -18,7 +18,7 @@ EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojam
                "mateojamez.com/")
 TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
           "radius-lg", "radius-md", "radius-pill", "border-thick", "border",
-          "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit"]
+          "shadow-lg", "shadow-sm", "shadow-sm-deep", "pattern-dots", "pattern-circuit", "ok"]
 DEMO_SUFFIXES = {".html", ".js", ".css", ".svg"}
 DEMO_PAGES = ["projects/wedding-rsvp/demo/rsvp.html", "projects/wedding-rsvp/demo/dashboard/index.html"]
 DEMO_FORBIDDEN = ("esm.sh", "supabase.co")
@@ -584,9 +584,65 @@ def check_resume():
     return scan_banned(r.stdout, "MatthewRajewskiResume_12142026.pdf", literals)
 
 
+def _cut_motion_blocks(css):
+    """Remove every @media (prefers-reduced-motion: no-preference) block; return (rest, blocks)."""
+    head = re.compile(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{")
+    rest, blocks, pos = "", [], 0
+    while True:
+        m = head.search(css, pos)
+        if not m:
+            return rest + css[pos:], blocks
+        depth, i = 1, m.end()
+        while i < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        rest += css[pos:m.start()]
+        blocks.append(css[m.end():i - 1])
+        pos = i
+
+
+def check_motion():
+    errs = []
+    css = _strip_comments(read(ROOT / "style.css"))
+    rest, _ = _cut_motion_blocks(css)
+    for m in re.finditer(r"(?<![-\w])(animation|transition)(-[a-z-]+)?\s*:", rest):
+        errs.append(f"style.css: {m.group(0).strip()} outside prefers-reduced-motion: no-preference")
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", rest):
+        if ":hover" in m.group(1) and re.search(r"(?<![-\w])transform\s*:", m.group(2)):
+            errs.append(f"style.css: hover transform outside prefers-reduced-motion: {m.group(1).strip()}")
+    if "@keyframes" not in css:
+        errs.append("style.css: no @keyframes")
+    if re.search(r"animation-fill-mode\s*:[^;}]*\b(both|forwards)\b", css) \
+            or re.search(r"(?<![-\w])animation\s*:[^;}]*\b(both|forwards)\b", css):
+        errs.append("style.css: animation fill mode must be backwards, not both or forwards")
+    dom = parse(read(ROOT / "index.html"))
+    avail = dom.find_all(cls="availability")
+    if not avail:
+        errs.append("index.html: missing .availability")
+    else:
+        kids = avail[0].children
+        first = kids[0] if kids else None
+        if not (first and first.tag == "span" and "status-dot" in first.classes()
+                and first.attrs.get("aria-hidden") == "true"):
+            errs.append('index.html: .availability must start with span.status-dot aria-hidden="true"')
+    byid = {n.attrs["id"]: n for n in dom.walk() if "id" in n.attrs}
+    targets = []
+    if "about" in byid:
+        targets.append(("#about", byid["about"]))
+    targets += [(".box.label", n) for n in dom.find_all("div", "label") if "box" in n.classes()]
+    if "projects" in byid:
+        targets += [("a.card", n) for n in byid["projects"].find_all("a", "card")]
+    if not targets:
+        errs.append("index.html: no reveal targets found")
+    for name, n in targets:
+        if "data-reveal" not in n.attrs:
+            errs.append(f"index.html: {name} missing data-reveal")
+    return errs
+
+
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
           check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews,
-          check_resume]
+          check_resume, check_motion]
 
 
 def selftest():
