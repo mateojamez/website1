@@ -84,7 +84,9 @@ def main(base):
             page.close()
 
         def c6():
-            page = fresh()
+            page = fresh(h=800)
+            assert not page.evaluate("Array.from(document.querySelectorAll('a.card')).pop().classList.contains('in-view')"), \
+                "last card already in view before focus (800 px viewport)"
             page.evaluate("Array.from(document.querySelectorAll('a.card')).pop().focus()")
             page.wait_for_timeout(600)
             assert page.evaluate("Array.from(document.querySelectorAll('a.card')).pop().classList.contains('in-view')"), "no in-view"
