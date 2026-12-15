@@ -240,6 +240,12 @@ ul.tags { margin: 0 0 1em; padding: 0; list-style: none; }
   z-index: 2;
 }
 
+/* Left panel sits at the viewport edge: anchor its pills to the tile's left edge so they can't clip. */
+.side:not(.side-right) .chip::after {
+  left: 0;
+  transform: none;
+}
+
 @media (hover: hover) {
   .chip:hover { z-index: 3; }
   .chip:hover::after { opacity: 1; }
@@ -494,4 +500,8 @@ svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
     .motion-ready .card.in-view:nth-child(4) { animation-delay: 0.18s; }
     .motion-ready .card.in-view:nth-child(5) { animation-delay: 0.24s; }
   }
+}
+
+@media print {
+  .side-trace .pulse { opacity: 0; }
 }

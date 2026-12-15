@@ -113,24 +113,30 @@ def main(base):
             page.close()
 
         def c9():
-            page = fresh(1280, 900)
-            page.locator("#about").scroll_into_view_if_needed()
-            page.wait_for_timeout(800)
-            label = "B.S. and M.S. in Computer Science, Arizona State University"
-            chip = page.locator(f'.chip[data-label="{label}"]')
-            chip.hover()
-            page.wait_for_timeout(300)
-            op = chip.evaluate("e => getComputedStyle(e, '::after').opacity")
-            assert op == "1", f"pill opacity {op}"
-            box = chip.evaluate("""e => {
-              const r = e.getBoundingClientRect(), s = getComputedStyle(e, '::after');
-              const w = parseFloat(s.width), cx = r.left + r.width / 2;
-              return [cx - w / 2, cx + w / 2, window.innerWidth, parseFloat(s.height)];
-            }""")
-            assert 0 <= box[0] and box[1] <= box[2], f"pill spans {box[0]}..{box[1]} of {box[2]}"
-            sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
-            assert sw <= iw, f"scrollWidth {sw} > innerWidth {iw}"
-            page.close()
+            for width in (720, 1280):
+                page = fresh(width, 900)
+                page.locator("#about").scroll_into_view_if_needed()
+                page.wait_for_timeout(800)
+                chips = page.locator(".chip")
+                assert chips.count() == 7, f"{chips.count()} chips at {width}"
+                for i in range(chips.count()):
+                    chip = chips.nth(i)
+                    label = chip.get_attribute("data-label")
+                    chip.hover()
+                    page.wait_for_timeout(300)
+                    op = chip.evaluate("e => getComputedStyle(e, '::after').opacity")
+                    assert op == "1", f"{width}px '{label}': pill opacity {op}"
+                    box = chip.evaluate("""e => {
+                      const r = e.getBoundingClientRect(), s = getComputedStyle(e, '::after');
+                      const w = parseFloat(s.width);
+                      const tx = s.transform === 'none' ? 0 : new DOMMatrix(s.transform).m41;
+                      const left = r.left + parseFloat(getComputedStyle(e).borderLeftWidth) + parseFloat(s.left) + tx;
+                      return [left, left + w, window.innerWidth];
+                    }""")
+                    assert 0 <= box[0] and box[1] <= box[2], f"{width}px '{label}': pill spans {box[0]}..{box[1]} of {box[2]}"
+                    sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+                    assert sw <= iw, f"{width}px '{label}': scrollWidth {sw} > innerWidth {iw}"
+                page.close()
 
         case("1 reduced motion is still and visible", c1)
         case("2 JavaScript off keeps content visible", c2)
