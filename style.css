@@ -125,6 +125,7 @@ a { color: inherit; }
   width: 10px;
   height: 10px;
   margin-right: 8px;
+  vertical-align: middle;
   background-color: var(--ok);
   border-radius: 50%;
 }
@@ -364,35 +365,40 @@ svg .label { fill: var(--ink); font-family: var(--font); font-size: 14px; }
   /* Always on */
   .status-dot { animation: m-pulse 1.6s ease-out infinite; }
 
-  /* Hover */
+  /* Hover (pointer devices only, so taps do not leave a stuck hover) */
   .btn { transition: transform 0.12s, box-shadow 0.12s; }
-  .btn:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--deep);
+  .card { transition: transform 0.15s, box-shadow 0.15s; }
+  .feature { transition: transform 0.2s, box-shadow 0.2s; }
+  .hero .photo { transition: transform 0.2s; }
+  @media (hover: hover) {
+    .btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--deep);
+    }
+    .card:hover { transform: translateY(-2px); }
+    .feature:hover {
+      transform: translate(-3px, -3px) rotate(-.6deg);
+      box-shadow: 8px 8px 0 var(--main);
+    }
+    .hero .photo:hover { transform: rotate(2deg) scale(1.02); }
   }
+  .card:focus-visible { transform: translateY(-2px); }
+  /* Keep after .btn:hover so the press wins when both apply */
   .btn:active {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 var(--deep);
   }
-  .card { transition: transform 0.15s, box-shadow 0.15s; }
-  .card:hover,
-  .card:focus-visible { transform: translateY(-2px); }
-  .feature { transition: transform 0.2s, box-shadow 0.2s; }
-  .feature:hover {
-    transform: translate(-3px, -3px) rotate(-.6deg);
-    box-shadow: 8px 8px 0 var(--main);
-  }
-  .hero .photo { transition: transform 0.2s; }
-  .hero .photo:hover { transform: rotate(2deg) scale(1.02); }
 
   /* Scroll-in (the script sets motion-ready and in-view) */
-  .motion-ready [data-reveal]:not(.in-view) {
-    opacity: 0;
-    transform: translate(8px, 8px);
+  @media screen {
+    .motion-ready [data-reveal]:not(.in-view) {
+      opacity: 0;
+      transform: translate(8px, 8px);
+    }
+    .motion-ready [data-reveal].in-view { animation: m-reveal 0.3s ease-out backwards; }
+    .motion-ready .card.in-view:nth-child(2) { animation-delay: 0.06s; }
+    .motion-ready .card.in-view:nth-child(3) { animation-delay: 0.12s; }
+    .motion-ready .card.in-view:nth-child(4) { animation-delay: 0.18s; }
+    .motion-ready .card.in-view:nth-child(5) { animation-delay: 0.24s; }
   }
-  .motion-ready [data-reveal].in-view { animation: m-reveal 0.3s ease-out backwards; }
-  .motion-ready .card.in-view:nth-child(2) { animation-delay: 0.06s; }
-  .motion-ready .card.in-view:nth-child(3) { animation-delay: 0.12s; }
-  .motion-ready .card.in-view:nth-child(4) { animation-delay: 0.18s; }
-  .motion-ready .card.in-view:nth-child(5) { animation-delay: 0.24s; }
 }

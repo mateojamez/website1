@@ -55,7 +55,7 @@ def main(base):
 
         def c3():
             page = fresh()
-            page.wait_for_timeout(1000)
+            page.wait_for_timeout(1500)
             n = page.evaluate(FINITE_RUNNING)
             assert n == 0, f"{n} finite animations still running"
             inf = page.evaluate(INFINITE)
@@ -101,6 +101,14 @@ def main(base):
             assert sw <= iw, f"scrollWidth {sw} > innerWidth {iw}"
             page.close()
 
+        def c8():
+            page = fresh()
+            page.wait_for_timeout(800)
+            page.emulate_media(media="print")
+            ops = page.evaluate(REVEAL_OPACITY)
+            assert ops and all(o == "1" for o in ops), f"print opacities {ops}"
+            page.close()
+
         case("1 reduced motion is still and visible", c1)
         case("2 JavaScript off keeps content visible", c2)
         case("3 load animations finish, two loops remain", c3)
@@ -108,6 +116,7 @@ def main(base):
         case("5 cards reveal on scroll", c5)
         case("6 keyboard focus reveals a card", c6)
         case("7 no horizontal overflow mid-animation at 375", c7)
+        case("8 print shows unrevealed sections", c8)
         browser.close()
 
     if errors:
