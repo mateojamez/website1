@@ -417,7 +417,10 @@ def check_case_studies():
             for c in ("role", "dates", "tags"):
                 if not h.find_all(cls=c):
                     errs.append(f"{rel(p)}: header lacks .{c}")
-            for g in h.find_all("dl", cls="glance"):
+            glances = h.find_all("dl", cls="glance")
+            if len(glances) != 1:
+                errs.append(f"{rel(p)}: header needs exactly one dl.glance, found {len(glances)}")
+            for g in glances:
                 labels = [d.full_text().strip() for d in g.find_all("dt")]
                 if labels != ["Role", "Team", "Time"]:
                     errs.append(f"{rel(p)}: .glance labels {labels} != ['Role', 'Team', 'Time']")
