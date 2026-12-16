@@ -235,9 +235,8 @@ def _token_block(css, theme="tech"):
     m = re.search(pat + r'(.*?)\n\}', css, flags=re.S) or re.search(pat + r'(.*?)\}', css, flags=re.S)
     return m.group(1) if m else None
 
-# Circuit's white-on-#2f6bff window title is 4.4988:1, a hair under 4.5. Circuit must render exactly
-# as it always has, so this one pairing is waived; every other theme must pass.
-CONTRAST_WAIVERS = {("tech", "on-main", "main")}
+# Pairings allowed under 4.5:1. Empty: every theme, Circuit included, must pass.
+CONTRAST_WAIVERS = set()
 
 
 def theme_files():

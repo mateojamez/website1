@@ -2,7 +2,7 @@
 // The head script in each page applies the saved theme before first paint; this adds the picker.
 (function () {
   var THEMES = [
-    { id: "tech", name: "Circuit", main: "#2f6bff", accent: "#ffb020", display: "'Lexend', system-ui, sans-serif" },
+    { id: "tech", name: "Circuit", main: "#2e6aff", accent: "#ffb020", display: "'Lexend', system-ui, sans-serif" },
     { id: "midnight", name: "Midnight", main: "#5b8cff", accent: "#ffb020", display: "'Space Grotesk', system-ui, sans-serif" },
     { id: "snowfall", name: "Snowfall", main: "#c8102e", accent: "#1f7a4d", display: "'Fredoka', system-ui, sans-serif" },
     { id: "webslinger", name: "Webslinger", main: "#d62828", accent: "#1d4ed8", display: "'Bangers', cursive" },
