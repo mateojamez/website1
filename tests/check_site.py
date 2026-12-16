@@ -13,7 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = {"computeit", "geogebra"}
 SLUGS = ["receiptshield", "homelab", "wedding-rsvp", "connexpay", "musicmatcher", "mts-automation"]
-NAV_LINKS = ["/", "/#projects", "/#about"]
+NAV_LINKS = ["/#home", "/#about", "/#projects"]
+FOOTER_LINKS = ["https://github.com/mateojamez/", "https://www.linkedin.com/in/matthew-rajewski-9422a3261/",
+                "/MatthewRajewskiResume_12142026.pdf", "mailto:matthewjrajewski@gmail.com"]
 EXTERNAL_OK = ("fonts.googleapis.com", "fonts.gstatic.com", "github.com/mateojamez/", "linkedin.com",
                "mateojamez.com/")
 TOKENS = ["bg", "surface", "ink", "deep", "main", "main-text", "accent", "soft", "soft2", "font",
@@ -430,11 +432,46 @@ def check_case_studies():
                 if not (s.attrs.get("aria-label") or s.find_all("title")):
                     errs.append(f"{rel(p)}: svg lacks aria-label or <title>")
         l = by.get("links")
-        if l is not None and not any(a.attrs.get("href") == "/#projects" and a.full_text() == "Back to projects"
-                                     for a in l.find_all("a")):
-            errs.append(f'{rel(p)}: #links lacks <a href="/#projects">Back to projects</a>')
+        if l is not None:
+            errs += _pager_errors(p, l)
         if dom.find_all("img"):
             errs.append(f"{rel(p)}: case study pages must not contain <img>")
+    return errs
+
+
+def _pager_errors(p, links):
+    """Case studies form a list in SLUGS order: each links to its neighbors, ends have one link."""
+    errs = []
+    slug = p.parent.name
+    if slug not in SLUGS:
+        return errs
+    i = SLUGS.index(slug)
+    want = []
+    if i > 0:
+        want.append(("prev", f"/projects/{SLUGS[i - 1]}/"))
+    if i < len(SLUGS) - 1:
+        want.append(("next", f"/projects/{SLUGS[i + 1]}/"))
+    got = [(a.attrs.get("rel"), a.attrs.get("href")) for a in links.find_all("a")]
+    if got != want:
+        errs.append(f"{rel(p)}: #links (rel, href) {got} != {want}")
+    if "Back to projects" in links.full_text():
+        errs.append(f"{rel(p)}: #links still has Back to projects")
+    return errs
+
+
+def check_footer():
+    errs = []
+    for p in pages():
+        raw = read(p)
+        foots = parse(raw).find_all("footer")
+        if len(foots) != 1:
+            errs.append(f"{rel(p)}: needs exactly one <footer>, found {len(foots)}")
+            continue
+        got = [a.attrs.get("href") for a in foots[0].find_all("a")]
+        if got != FOOTER_LINKS:
+            errs.append(f"{rel(p)}: footer links {got} != {FOOTER_LINKS}")
+        if not (0 <= raw.find("</main>") < raw.find("<footer")):
+            errs.append(f"{rel(p)}: <footer> must come after </main>")
     return errs
 
 
@@ -446,40 +483,40 @@ def check_home():
     raw = read(f)
     dom = parse(raw)
     byid = {n.attrs["id"]: n for n in dom.walk() if "id" in n.attrs}
-    for need in ("hero", "about", "projects"):
+    for need in ("home", "about", "projects"):
         if need not in byid:
             errs.append(f"missing #{need}")
     if errs:
         return errs
-    hero = byid["hero"]
+    hero = byid["home"]
     if not hero.find_all("h2"):
-        errs.append("#hero lacks <h2>")
+        errs.append("#home lacks <h2>")
     if not any(a.attrs.get("href") == "/projects/receiptshield/" for a in hero.find_all("a")):
-        errs.append("#hero lacks feature card linking /projects/receiptshield/")
+        errs.append("#home lacks feature card linking /projects/receiptshield/")
     if not any("mateo.jpg" in (i.attrs.get("src") or "") for i in hero.find_all("img")):
-        errs.append("#hero lacks mateo.jpg")
+        errs.append("#home lacks mateo.jpg")
     pitch = hero.find_all(cls="pitch")
     ptext = " ".join(pitch[0].full_text().split()) if pitch else ""
     for line in ("Software developer · M.S. in Computer Science, Arizona State University, December 2026",
                  "Open to software developer and engineer roles in the Phoenix area or remote, starting January 2027."):
         if line not in ptext:
-            errs.append(f"#hero .pitch lacks: {line}")
+            errs.append(f"#home .pitch lacks: {line}")
     strip = hero.find_all(cls="contact-strip")
     want_strip = ["/MatthewRajewskiResume_12142026.pdf", "https://www.linkedin.com/in/matthew-rajewski-9422a3261/",
                   "https://github.com/mateojamez/", "mailto:matthewjrajewski@gmail.com"]
     got_strip = [a.attrs.get("href") for a in strip[0].find_all("a")] if strip else None
     if got_strip != want_strip:
-        errs.append(f"#hero .contact-strip hrefs {got_strip} != {want_strip}")
+        errs.append(f"#home .contact-strip hrefs {got_strip} != {want_strip}")
     s_pos = raw.find('class="contact-strip"')
     c_pos = raw.find('href="/projects/receiptshield/"')
     if s_pos < 0 or c_pos < 0 or s_pos > c_pos:
         errs.append("contact strip must come before the feature card link")
-    pos = {k: raw.find(f'id="{k}"') for k in ("hero", "about", "projects")}
+    pos = {k: raw.find(f'id="{k}"') for k in ("home", "about", "projects")}
     label = raw.lower().find("featured projects")
     if label < 0:
         errs.append("missing Featured Projects label")
-    elif not (pos["hero"] < pos["about"] < label < pos["projects"]):
-        errs.append("order must be #hero, #about, Featured Projects label, #projects")
+    elif not (pos["home"] < pos["about"] < label < pos["projects"]):
+        errs.append("order must be #home, #about, Featured Projects label, #projects")
     got = [a.attrs.get("href") for a in byid["projects"].find_all("a", cls="card")]
     want = [f"/projects/{s}/" for s in SLUGS[1:]]
     if got != want:
@@ -658,6 +695,10 @@ def check_motion():
     for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", rest):
         if ":hover" in m.group(1) and re.search(r"(?<![-\w])transform\s*:", m.group(2)):
             errs.append(f"style.css: hover transform outside prefers-reduced-motion: {m.group(1).strip()}")
+    if re.search(r"scroll-behavior\s*:", rest):
+        errs.append("style.css: scroll-behavior outside prefers-reduced-motion: no-preference")
+    if not re.search(r"scroll-behavior\s*:\s*smooth", css):
+        errs.append("style.css: nav links need scroll-behavior: smooth")
     if "@keyframes" not in css:
         errs.append("style.css: no @keyframes")
     if re.search(r"animation-fill-mode\s*:[^;}]*\b(both|forwards)\b", css) \
@@ -736,6 +777,14 @@ def check_themes():
                 mm = re.search(r"--" + tok + r"\s*:\s*(#[0-9a-fA-F]+)", css)
                 if not mm or mm.group(1).lower() != jv.lower():
                     errs.append(f"js/themes.js {tid} {tok} {jv} != themes/{tid}.css --{tok} {mm.group(1) if mm else None}")
+        # A theme that swaps its dot's halves (--dot-a: var(--accent)) needs flip: true on its bubble.
+        for line in re.findall(r'\{\s*id:\s*"[a-z-]+".*', js):
+            tid = re.search(r'id:\s*"([a-z-]+)"', line).group(1)
+            tp = ROOT / "themes" / f"{tid}.css"
+            if tp.is_file():
+                css_flip = bool(re.search(r"--dot-a\s*:\s*var\(--accent\)", _strip_comments(read(tp))))
+                if css_flip != ("flip: true" in line):
+                    errs.append(f"js/themes.js {tid}: bubble flip {'flip: true' in line} != dot flip {css_flip}")
         if len(re.findall(r'\{\s*id:\s*"', js)) != len(THEMES):
             errs.append("js/themes.js THEMES entry count differs from THEMES")
     others = [ROOT / "img" / "og-card.html"] + [p for p in demo_files() if p.suffix.lower() == ".html"]
@@ -752,7 +801,7 @@ def check_themes():
 
 CHECKS = [check_theme_attr, check_nav, check_links, check_images, check_css,
           check_contrast, check_banned, check_case_studies, check_home, check_demo, check_windows, check_previews,
-          check_resume, check_motion, check_themes]
+          check_resume, check_motion, check_themes, check_footer]
 
 
 def selftest():

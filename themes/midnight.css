@@ -7,6 +7,8 @@
   --ink: #e4e9f2;
   --deep: #f5f7fb;
   --main: #5b8cff;
+  --dot-a: var(--accent); /* the theme dot mirrors Circuit's: gold right, blue left */
+  --dot-b: var(--main);
   --ok: #4ade80;
   --main-text: #8fb0ff;
   --accent: #ffb020;

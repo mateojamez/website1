@@ -85,9 +85,13 @@ def main(base):
             before = page.evaluate("Array.from(document.querySelectorAll('a.card')).filter(c => !c.classList.contains('in-view')).length")
             assert before >= 1, "every card already in view at load (800 px viewport)"
             page.locator("a.card").last.scroll_into_view_if_needed()
-            page.wait_for_timeout(600)
-            bad = page.evaluate("Array.from(document.querySelectorAll('a.card')).filter(c => !c.classList.contains('in-view') || getComputedStyle(c).opacity !== '1').length")
-            assert bad == 0, f"{bad} cards not revealed"
+            # Wait for the fade to finish, not a fixed time: a fixed 600 ms caught the last card at 0.999 opacity.
+            try:
+                page.wait_for_function("Array.from(document.querySelectorAll('a.card')).every(c => c.classList.contains('in-view') && getComputedStyle(c).opacity === '1')", timeout=2000)
+            except Exception:  # noqa: BLE001 - the assertion below reports which card
+                pass
+            bad = page.evaluate("Array.from(document.querySelectorAll('a.card')).filter(c => !c.classList.contains('in-view') || getComputedStyle(c).opacity !== '1').map(c => c.getAttribute('href') + ' in-view=' + c.classList.contains('in-view') + ' opacity=' + getComputedStyle(c).opacity)")
+            assert not bad, f"{len(bad)} cards not revealed: {bad}"
             page.close()
 
         def c6():

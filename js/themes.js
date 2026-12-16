@@ -3,7 +3,7 @@
 (function () {
   var THEMES = [
     { id: "tech", name: "Circuit", main: "#2e6aff", accent: "#ffb020", display: "'Lexend', system-ui, sans-serif" },
-    { id: "midnight", name: "Midnight", main: "#5b8cff", accent: "#ffb020", display: "'Space Grotesk', system-ui, sans-serif" },
+    { id: "midnight", name: "Midnight", main: "#5b8cff", accent: "#ffb020", flip: true, display: "'Space Grotesk', system-ui, sans-serif" },
     { id: "snowfall", name: "Snowfall", main: "#c8102e", accent: "#1f7a4d", display: "'Fredoka', system-ui, sans-serif" },
     { id: "webslinger", name: "Webslinger", main: "#d62828", accent: "#1d4ed8", display: "'Bangers', cursive" },
     { id: "victory-lap", name: "Victory Lap", main: "#e10600", accent: "#ffcc00", display: "'Racing Sans One', cursive" },
@@ -45,7 +45,8 @@
     var bub = document.createElement("i");
     bub.className = "theme-bubble";
     bub.setAttribute("aria-hidden", "true");
-    bub.style.background = "conic-gradient(" + t.main + " 0 50%, " + t.accent + " 50% 100%)";
+    var left = t.flip ? t.accent : t.main, right = t.flip ? t.main : t.accent;
+    bub.style.background = "conic-gradient(" + left + " 0 50%, " + right + " 50% 100%)";
     var label = document.createElement("span");
     label.textContent = t.name;
     label.style.fontFamily = t.display;
