@@ -393,6 +393,18 @@ ul.tags { margin: 0 0 1em; padding: 0; list-style: none; }
 .case .dates { color: var(--ink); font-weight: 600; }
 .case ul.tags { margin: 0; padding: 0; list-style: none; }
 
+.glance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 0 0 1em;
+}
+
+.glance div { display: flex; gap: 8px; }
+.glance dt { font-weight: 800; }
+.glance dd { margin: 0; font-weight: 600; }
+.case .glance .role { margin: 0; font-weight: 600; }
+
 .diagram { max-width: 100%; margin: 1em 0; }
 .diagram svg { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
 .node { fill: var(--soft); stroke: var(--main); stroke-width: 2; }

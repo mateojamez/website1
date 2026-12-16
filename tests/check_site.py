@@ -417,6 +417,10 @@ def check_case_studies():
             for c in ("role", "dates", "tags"):
                 if not h.find_all(cls=c):
                     errs.append(f"{rel(p)}: header lacks .{c}")
+            for g in h.find_all("dl", cls="glance"):
+                labels = [d.full_text().strip() for d in g.find_all("dt")]
+                if labels != ["Role", "Team", "Time"]:
+                    errs.append(f"{rel(p)}: .glance labels {labels} != ['Role', 'Team', 'Time']")
             tags = h.find_all(cls="tags")
             if tags and not tags[0].find_all("li"):
                 errs.append(f"{rel(p)}: .tags is not a list")
